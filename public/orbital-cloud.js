@@ -1,21 +1,31 @@
 import { orbitalRadius, orbitalPointer } from './orbital-view.js'
+import { buildFlow, advanceFlow } from './orbital-flow.js'
 
-// Each point has a fixed position in the orbital's coordinate system. The
-// vertical on screen is the projection of its physical z axis.
 const vertex = `
 attribute vec3 position, normal;
 attribute vec2 material;
+attribute vec3 currentA, currentB;
+attribute float region;
+uniform vec4 flow[8];
 uniform vec3 right, up, eye;
 uniform vec2 scale;
 uniform float pixelScale, dpr;
 varying vec3 pigment;
 varying float opacity;
 void main() {
-  vec3 p = position * 1.25;
+  vec4 f=flow[int(region)];
+  vec3 local=(position+f.x*currentA+f.y*currentB)*f.z;
+  float cs=cos(f.w), sn=sin(f.w);
+  mat2 spin=mat2(cs,sn,-sn,cs);
+  vec3 p=vec3(spin*local.xy,local.z)*1.25;
   float depth = dot(p,eye);
   float perspective = 5.0/(5.0-depth);
   gl_Position = vec4(vec2(dot(p,right),dot(p,up))*perspective*scale,0.0,1.0);
-  vec3 n = vec3(dot(normal,right),dot(normal,up),dot(normal,eye));
+  vec3 from=position/max(length(position),.00001), to=local/max(length(local),.00001);
+  vec3 turn=cross(from,to);
+  vec3 movedNormal=normal+cross(turn,normal)+cross(turn,cross(turn,normal))/(1.+dot(from,to));
+  movedNormal.xy=spin*movedNormal.xy;
+  vec3 n = vec3(dot(movedNormal,right),dot(movedNormal,up),dot(movedNormal,eye));
   float edge = pow(max(0.0,1.0-abs(n.z)),1.9);
   float light = clamp(dot(n,vec3(-.48,.67,.56)),0.0,1.0);
   vec3 base = material.x>0.0 ? vec3(54.,156.,160.) : vec3(193.,108.,68.);
@@ -55,14 +65,24 @@ function programFor(gl) {
 }
 
 // Counting sort in eye space keeps the near lobes in front of the far ones.
-function depthOrder(points, IndexArray) {
+function depthOrder(points, fields, IndexArray) {
   const count = points.length/8
   const bins = new Uint8Array(count), starts = new Uint32Array(256), order = new IndexArray(count)
-  return (x,y,z) => {
+  const eyeX=new Float32Array(8), eyeY=new Float32Array(8)
+  return (x,y,z,flow) => {
     starts.fill(0)
+    for (let group=0;group<8;group++) {
+      const angle=flow[4*group+3], cs=Math.cos(angle), sn=Math.sin(angle)
+      eyeX[group]=x*cs+y*sn
+      eyeY[group]=y*cs-x*sn
+    }
     for (let i=0;i<count;i++) {
-      const k=i*8
-      const depth=(points[k]*x+points[k+1]*y+points[k+2]*z)/32767
+      const k=i*8, j=i*7, group=fields[j+6], g=group*4
+      const a=flow[g], b=flow[g+1]
+      const px=points[k]/32767+a*fields[j]+b*fields[j+3]
+      const py=points[k+1]/32767+a*fields[j+1]+b*fields[j+4]
+      const pz=points[k+2]/32767+a*fields[j+2]+b*fields[j+5]
+      const depth=(px*eyeX[group]+py*eyeY[group]+pz*z)*flow[g+2]
       bins[i]=Math.max(0,Math.min(255,Math.floor((depth+1)*127.5)))
       starts[bins[i]]++
     }
@@ -100,23 +120,35 @@ async function prepare(stage) {
     gl.enableVertexAttribArray(slot)
     gl.vertexAttribPointer(slot,size,gl.SHORT,true,16,offset)
   }
+  const model=url.pathname.split('/').at(-2)
+  const {fields,axial}=buildFlow(points,model)
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER,fields,gl.STATIC_DRAW)
+  for (const [name,size,offset] of [['currentA',3,0],['currentB',3,12],['region',1,24]]) {
+    const slot=gl.getAttribLocation(program,name)
+    gl.enableVertexAttribArray(slot)
+    gl.vertexAttribPointer(slot,size,gl.FLOAT,false,28,offset)
+  }
   const uniforms=Object.fromEntries(['right','up','eye','scale','pixelScale','dpr'].map(name=>[name,gl.getUniformLocation(program,name)]))
+  const flowUniform=gl.getUniformLocation(program,'flow[0]'), flow=new Float32Array(32)
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
-  const sort=depthOrder(points,wide ? Uint32Array : Uint16Array)
+  const sort=depthOrder(points,fields,wide ? Uint32Array : Uint16Array)
   gl.enable(gl.BLEND)
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
   stage.append(canvas)
   let lastSort=-Infinity
   return {
     canvas,
-    draw(time,angle,elevation) {
+    draw(time,seconds,angle,elevation) {
       const dpr=Math.min(devicePixelRatio||1,2), w=Math.round(stage.clientWidth*dpr), h=Math.round(stage.clientHeight*dpr)
       if (!w||!h) return
       if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
       const ca=Math.cos(angle),sa=Math.sin(angle),ce=Math.cos(elevation),se=Math.sin(elevation)
       const x=ca*ce,y=sa*ce,z=se
-      if(time-lastSort>120) {
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,sort(x,y,z),gl.DYNAMIC_DRAW)
+      advanceFlow(flow,seconds,axial)
+      gl.uniform4fv(flowUniform,flow)
+      if(time-lastSort>120 || seconds===0) {
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,sort(x,y,z,flow),gl.DYNAMIC_DRAW)
         lastSort=time
       }
       const size=orbitalRadius(w,h)
@@ -165,7 +197,7 @@ export function orbitalFrame(scene) {
     last=time
     if(time-lastDraw<1000/30) return
     lastDraw=time
-    live.draw(time,.56-elapsed*Math.PI*2/180000+pointer.x*.16,.25-pointer.y*.10)
+    live.draw(time,elapsed/1000,.56-elapsed*Math.PI*2/180000+pointer.x*.16,.25-pointer.y*.10)
     live.canvas.classList.add('is-visible')
   }
 }
