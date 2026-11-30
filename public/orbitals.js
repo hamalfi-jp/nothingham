@@ -1,3 +1,5 @@
+import { orbitalPointer } from './orbital-view.js'
+
 const orbitals = [
   { id: '4f-xyz', label: '4f(xyz)' },
   { id: '4f-z3', label: '4f(z³)' },
@@ -38,12 +40,5 @@ export function prepareOrbitalScene() {
     film.src = folder + '/' + film.dataset.film + '.mp4'
   }
 
-  // The original depth renderer supplies parallax and the localized pointer lens.
-  // A small chromatic shift adds a moving patina to the metallic reflections.
-  window.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch' || document.documentElement.dataset.screen !== 'hero') return
-    const x = event.clientX / innerWidth, y = event.clientY / innerHeight
-    hero.style.setProperty('--patina-hue', ((x-.5)*42 + (.5-y)*22).toFixed(1) + 'deg')
-    hero.style.setProperty('--patina-chroma', (1.01 + .25*(1-y)).toFixed(2))
-  }, { passive: true })
+  orbitalPointer(hero)
 }

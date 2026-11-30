@@ -36,6 +36,11 @@
 }
 
 .stage:not(.stage--still) { background: #10191d; }
+.stage.stage--still {
+  background-color: #10191d;
+  background-size: auto min(100%, 110vw);
+  transform: none;
+}
 .stage canvas, .stage--still { filter: hue-rotate(var(--patina-hue, 0deg)) saturate(var(--patina-chroma, 1)); }
 .stage canvas { width: 100%; height: 100%; display: block; }
 .stage .orbital-volume {

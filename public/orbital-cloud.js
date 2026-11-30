@@ -1,3 +1,5 @@
+import { orbitalRadius, orbitalPointer } from './orbital-view.js'
+
 // Each point has a fixed position in the orbital's coordinate system. The
 // vertical on screen is the projection of its physical z axis.
 const vertex = `
@@ -117,7 +119,7 @@ async function prepare(stage) {
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,sort(x,y,z),gl.DYNAMIC_DRAW)
         lastSort=time
       }
-      const size=Math.min(.40*h,.44*w)
+      const size=orbitalRadius(w,h)
       gl.viewport(0,0,w,h)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.uniform3f(uniforms.right,-sa,ca,0)
@@ -134,10 +136,7 @@ async function prepare(stage) {
 export function orbitalFrame(scene) {
   const stage=scene.el, reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let live, loading=false, elapsed=0, last=0, lastDraw=-Infinity, lastBackdrop=-Infinity
-  let targetX=0,targetY=0,mouseX=0,mouseY=0
-  window.addEventListener('pointermove',e=>{
-    if(e.pointerType!=='touch'){targetX=e.clientX/innerWidth-.5;targetY=e.clientY/innerHeight-.5}
-  },{passive:true})
+  const pointer=orbitalPointer(stage)
   document.addEventListener('visibilitychange',()=>{last=0})
   return time=>{
     const home=document.documentElement.dataset.screen==='hero'
@@ -166,9 +165,7 @@ export function orbitalFrame(scene) {
     last=time
     if(time-lastDraw<1000/30) return
     lastDraw=time
-    mouseX+=(targetX-mouseX)*.09
-    mouseY+=(targetY-mouseY)*.09
-    live.draw(time,.56-elapsed*Math.PI*2/180000+mouseX*.16,.25-mouseY*.10)
+    live.draw(time,.56-elapsed*Math.PI*2/180000+pointer.x*.16,.25-pointer.y*.10)
     live.canvas.classList.add('is-visible')
   }
 }
