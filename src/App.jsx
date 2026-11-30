@@ -1,5 +1,5 @@
 import React from 'react'
-import { Route, Switch, Link, useLocation, Router } from 'wouter'
+import { Route, Switch, Link, useLocation } from 'wouter'
 import GooeyNav from './reactbits/GooeyNav.jsx'
 import ASCIIText from './reactbits/ASCIIText.jsx'
 import SpheresCanvas from './generative/Spheres.jsx'
@@ -110,7 +110,7 @@ export default function App() {
     location === '/contact' ? DensityCubeCanvas :
     GridMorphCanvas
   return (
-    <Router>
+    <>
       <div className="app">
         <div className="leftPane">
           <LeftCanvas />
@@ -145,11 +145,12 @@ export default function App() {
           </Switch>
           
           <div className="footer">
+            <a href="/">Nothingham</a>
             <span>© {new Date().getFullYear()} CCDT Inc.</span>
             <a href="https://github.com/hamalfi-jp" target="_blank" rel="noreferrer">@NothingHam-jp</a>
           </div>
         </div>
       </div>
-    </Router>
+    </>
   )
 }

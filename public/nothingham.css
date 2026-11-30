@@ -1,0 +1,50 @@
+/* The original camera moves this container with the particle scene. */
+.hero__title {
+  inset: 0;
+  height: 100%;
+  color: #f0e7d4;
+}
+.hero__title .hero__lead {
+  inset: 32% auto auto 3.7%;
+  height: auto;
+}
+.hero__title .hero__word {
+  font-size: clamp(3.1rem, 6.7vw, 10rem);
+  line-height: 1.08;
+  letter-spacing: -.075em;
+}
+.hero__title .hero__role {
+  inset: auto 3.7% 26% auto;
+  font-size: clamp(2.2rem, 4.15vw, 7rem);
+  line-height: 1.1;
+  font-weight: 450;
+  letter-spacing: -.055em;
+  white-space: nowrap;
+}
+@media (orientation: portrait), (max-width: 767px) {
+  .hero__title .hero__lead { inset: 20% auto auto 5%; }
+  .hero__title .hero__lead > .hero__word { position: static; font-size: 10.5vw; }
+  .hero__title .hero__role { inset: auto 5% 19% auto; font-size: 6.7vw; }
+}
+
+.profile-heading { margin: 0; font: inherit; }
+.profile-id { display: block; font: 450 max(1.6rem, 14px)/1.35 "TT Norms Pro", sans-serif; letter-spacing: -.02em; }
+.contacts__links { gap: 1.4rem; }
+@media (max-width: 767px) {
+  .portfolio__bar .filters { gap: 1.15rem; }
+  .portfolio__bar .filters__item { font-size: max(1.35rem, 13px); }
+}
+
+.stage { background: radial-gradient(ellipse at 50% 48%, #152428, #0a1114 59%, #080c0f); }
+.stage canvas { width: 100%; height: 100%; display: block; }
+.orbital-legend { position: absolute; left: 3.7%; bottom: 5%; margin: 0; color: #d9dedb;
+  font: 450 clamp(13px,1vw,17px)/1.5 "TT Norms Pro",sans-serif; letter-spacing: .005em; pointer-events: none; }
+.orbital-legend strong { margin-left: .25em; color: #fff4df; }
+.orbital-key { display: block; font-size: .9em; }
+.orbital-key i { width: .6em; height: .6em; margin: 0 .08em 0 .45em; display: inline-block;
+  border-radius: 50%; background: #68d9df; }
+.orbital-key i:last-of-type { background: #fa985e; }
+html:not([data-screen=hero]) .orbital-legend, html.is-intro .orbital-legend { visibility: hidden; }
+@media(max-width: 767px), (orientation:portrait) {
+  .orbital-legend { left: 5%; bottom: 10.5%; }
+}

@@ -938,6 +938,7 @@ export default function InfiniteMenu({ items = [], enableAutoNavigation = false 
   const [activeItem, setActiveItem] = useState(null);
   const [isMoving, setIsMoving] = useState(false);
   const [location, setLocation] = useLocation();
+  const interacted = useRef(false);
   const lastNavigatedRef = useRef(null);
 
   useEffect(() => {
@@ -974,7 +975,7 @@ export default function InfiniteMenu({ items = [], enableAutoNavigation = false 
   }, [items]);
 
   useEffect(() => {
-    if (!enableAutoNavigation) return;
+    if (!enableAutoNavigation || !interacted.current) return;
     
     if (!isMoving && activeItem?.link) {
       const targetLink = activeItem.link;
@@ -993,18 +994,21 @@ export default function InfiniteMenu({ items = [], enableAutoNavigation = false 
     }
   }, [isMoving, activeItem, location, setLocation, enableAutoNavigation]);
 
+  const caption = enableAutoNavigation
+    ? items.find(item => item.link === location) ?? activeItem
+    : activeItem;
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-      <canvas id="infinite-grid-menu-canvas" ref={canvasRef} />
+      <canvas id="infinite-grid-menu-canvas" ref={canvasRef} onPointerDown={() => { interacted.current = true }} />
 
-      {activeItem && (
+      {caption && (
         <div className={`face-title ${isMoving ? 'inactive' : 'active'}`}>
           <div style={{ fontWeight: '700', fontSize: '1.5rem', marginBottom: '0.3em' }}>
-            {activeItem.title}
+            {caption.title}
           </div>
-          {activeItem.description && (
+          {caption.description && (
             <div className="face-description">
-              {activeItem.description}
+              {caption.description}
             </div>
           )}
         </div>

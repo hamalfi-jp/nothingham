@@ -1,1 +1,4 @@
-/* /index.html 200
+/generative /colorlyst/generative 301
+/generative/* /colorlyst/generative/:splat 301
+/projects /colorlyst/projects 301
+/contact /contacts 301

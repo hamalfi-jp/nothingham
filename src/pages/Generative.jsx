@@ -17,13 +17,11 @@ export default function Generative() {
   const [location, setLocation] = useLocation()
   const hasInitialized = useRef(false)
   
-  // Memoize items array to prevent InfiniteMenu from recreating WebGL context
-  const menuItems = useMemo(() => CARDS.map(c => ({
-    image: c.image,
-    link: c.link,
-    title: c.title,
-    description: c.description
-  })), [])
+  const initialRoute = useRef(location)
+  const menuItems = useMemo(() => {
+    const first = Math.max(0, CARDS.findIndex(card => card.link === initialRoute.current))
+    return [...CARDS.slice(first), ...CARDS.slice(0, first)]
+  }, [])
   
   // Initialize to first item only on first mount
   useEffect(() => {

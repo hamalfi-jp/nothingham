@@ -1,27 +1,210 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ColorLyst</title>
-    <link rel="icon" type="image/png" href="./src/assets/cameleon.png" />
-    <meta name="description" content="Left: animated spheres. Right: explanatory content and links." />
-    <style>
-      html, body, #root { height: 100%; margin: 0; overflow-x: hidden; }
+<!DOCTYPE html>
+
+<html data-palette="terracotta" lang="en" style="--bg:#d9ccb4;--bg-rgb:217 204 180;--fg:#1d1915;--fg-rgb:29 25 21;--accent:#b5401e;--accent-rgb:181 64 30;">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="#0e0c0b" name="theme-color"/>
+<link href="/studio/favicon.svg" rel="icon" type="image/svg+xml"/>
+<link href="/studio/favicon-48.png" rel="icon" sizes="48x48" type="image/png"/>
+<link href="/studio/apple-touch-icon.png" rel="apple-touch-icon"/>
+<script>
+      document.documentElement.classList.add('js', 'is-intro')
+      ;(function (r, p) { p = p.slice((r.dataset.base || '').length).replace(/\/+$/, ''); if (p === '' || p === '/portfolio') r.dataset.opened = p ? 'portfolio' : 'hero' })(document.documentElement, location.pathname)
+    </script>
+<style>
+      html {
+        background: #252525;
+      }
       body {
-        background: radial-gradient(1200px 800px at 10% 10%, #0f1224 0%, #090a12 60%, #06070d 100%);
-        color: #E9ECF1;
-        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, 'Apple Color Emoji', 'Segoe UI Emoji';
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-        width: 100%;
-        max-width: 100vw;
+        visibility: hidden;
       }
     </style>
-    <!-- <link rel="icon" href="./src/assets/icon_lime.png" /> -->
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="./src/main.jsx"></script>
-  </body>
+<link as="font" crossorigin="" href="/studio/fonts/tt-norms-pro-600.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/studio/fonts/tt-norms-pro-500.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/studio/fonts/tt-norms-pro-450.woff2" rel="preload" type="font/woff2"/>
+<link as="font" crossorigin="" href="/studio/fonts/zt-neue-ralewe-600.woff2" rel="preload" type="font/woff2"/>
+<link href="/studio/assets/site-BbXVgEu6.js" rel="modulepreload"/>
+
+
+
+
+<link href="/studio/assets/site-lfvPwyw1.css" rel="stylesheet"/>
+<meta content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" name="robots"/>
+<title>Nothingham — Color in Motion</title>
+<meta content="Color, generative art and tools for daily practice." name="description"/>
+<link href="https://nothingham.pages.dev/" rel="canonical"/>
+<meta content="en_US" property="og:locale"/>
+<meta content="website" property="og:type"/>
+<meta content="Nothingham — Color in Motion" property="og:title"/>
+<meta content="Color, generative art and tools for daily practice." property="og:description"/>
+<meta content="https://nothingham.pages.dev/" property="og:url"/>
+<meta content="Nothingham" property="og:site_name"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<meta content="https://nothingham.pages.dev/studio/og-en.jpg" property="og:image"/>
+<meta content="https://nothingham.pages.dev/studio/og-en.jpg" name="twitter:image"/>
+
+
+
+<style id="wp-img-auto-sizes-contain-inline-css">
+img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
+/*# sourceURL=wp-img-auto-sizes-contain-inline-css */
+</style>
+<link href="/nothingham.css" rel="stylesheet"/>
+</head>
+<body>
+<div aria-hidden="true" class="top-tint"></div>
+<div aria-hidden="true" class="stage" data-lidar="/studio/scenes/hero/preset.json"></div>
+<div aria-hidden="true" class="veil"></div>
+<div aria-hidden="true" class="preloader">
+<p class="preloader__title film-title"><span data-goo="">Nothingham</span></p>
+</div>
+<header class="header">
+<a aria-label="Nothingham — home" class="logo" data-go="hero" data-title="Nothingham — Color in Motion" href="/">
+<span data-goo="">Nothingham</span>
+</a>
+<nav aria-label="Main navigation" class="nav">
+<a class="nav__link" data-go="portfolio" data-goo="" data-scan="" data-title="Portfolio — Nothingham" href="/portfolio">Portfolio<span class="nav__comma">,</span></a>
+<a class="nav__link" data-go="about" data-goo="" data-scan="" data-title="About — Nothingham" href="/about">About<span class="nav__comma">,</span></a>
+<a class="nav__link" data-go="contacts" data-goo="" data-scan="" data-title="Contacts — Nothingham" href="/contacts">Contacts</a>
+</nav>
+</header>
+<main>
+<section aria-label="Intro" class="hero" id="hero">
+<h1 aria-label="Nothingham — Color in Motion" class="hero__title film-title">
+<span class="hero__lead"><span class="hero__word" data-goo="">Nothingham</span></span>
+<span class="hero__role" data-goo="">Color in Motion</span>
+</h1>
+<a class="hero__scroll" data-go="portfolio" href="/portfolio">
+<span class="hero__hint hero__hint--wheel" data-goo="">Scroll to watch portfolio</span>
+<span class="hero__hint hero__hint--touch" data-goo="">Swipe up to watch portfolio</span>
+<svg aria-hidden="true" class="hero__arrow" height="24" viewbox="0 0 24 24" width="24">
+<path d="M12 4.5v14.5" pathlength="1"></path>
+<path d="M6.75 13.75 12 19l5.25-5.25" pathlength="1"></path>
+</svg>
+</a>
+<p class="orbital-legend"><span class="orbital-model">Hydrogenic orbital</span> <strong data-orbital-name=""></strong><span class="orbital-key">Dot density ∝ |ψ|² <i></i> +ψ <i></i> −ψ</span></p></section>
+<section aria-label="Portfolio" class="portfolio" id="portfolio">
+<div class="portfolio__scene">
+<div class="portfolio__bar">
+<div aria-label="Work categories" class="filters" role="group"><button aria-pressed="true" class="filters__item" data-filter="all" data-goo="" type="button">All</button><button aria-pressed="false" class="filters__item" data-filter="projects" data-goo="" type="button">Projects</button><button aria-pressed="false" class="filters__item" data-filter="generative" data-goo="" type="button">Generative</button><button aria-pressed="false" class="filters__item" data-filter="sqats" data-goo="" type="button">Sqats</button></div>
+<div aria-label="View" class="views" role="group">
+<button aria-label="As a strip" aria-pressed="true" class="views__item" data-goo="" data-view="strip" title="As a strip" type="button">
+<svg aria-hidden="true" viewbox="0 0 22 14"><rect height="6" width="3.5" x="0.5" y="4"></rect><rect height="11" width="9" x="6.5" y="1.5"></rect><rect height="6" width="3.5" x="18" y="4"></rect></svg>
+</button>
+<button aria-label="As a grid" aria-pressed="false" class="views__item" data-goo="" data-view="grid" title="As a grid" type="button">
+<svg aria-hidden="true" viewbox="0 0 22 14"><rect height="4.5" width="8.5" x="1.5" y="1.5"></rect><rect height="4.5" width="8.5" x="12" y="1.5"></rect><rect height="4.5" width="8.5" x="1.5" y="8"></rect><rect height="4.5" width="8.5" x="12" y="8"></rect></svg>
+</button>
+</div>
+</div>
+<div class="works" data-carousel="">
+<ul class="works__list"><li data-case="overhear" data-category="sqats" data-peek="/projects/overhear/preview.mp4" data-work=""><a href="/work/overhear"><img alt="" height="675" src="/projects/overhear/cover.webp" width="1200"/><span data-title="">overhear</span> — <span data-subtitle="">Listening notebook</span></a></li><li data-case="abstriv" data-category="sqats" data-peek="/projects/abstriv/preview.mp4" data-work=""><a href="/work/abstriv"><img alt="" height="675" src="/projects/abstriv/cover.webp" width="1200"/><span data-title="">abstriv</span> — <span data-subtitle="">Paper discovery</span></a></li><li data-case="colorlyst" data-category="projects" data-work=""><a href="/work/colorlyst"><img alt="" height="675" src="/projects/colorlyst/cover.webp" width="1200"/><span data-title="">ColorLyst</span> — <span data-subtitle="">Original Nothingham site</span></a></li><li data-case="density-cubes" data-category="generative" data-work=""><a href="/work/density-cubes"><img alt="" height="675" src="/projects/density-cubes/cover.webp" width="1200"/><span data-title="">Density Cubes</span> — <span data-subtitle="">Volume and density</span></a></li><li data-case="piece" data-category="sqats" data-peek="/projects/piece/preview.mp4" data-work=""><a href="/work/piece"><img alt="" height="675" src="/projects/piece/cover.webp" width="1200"/><span data-title="">Piece</span> — <span data-subtitle="">English vocabulary</span></a></li><li data-case="piece-flow" data-category="sqats" data-peek="/projects/piece-flow/preview.mp4" data-work=""><a href="/work/piece-flow"><img alt="" height="675" src="/projects/piece-flow/cover.webp" width="1200"/><span data-title="">Piece Flow</span> — <span data-subtitle="">Conversation practice</span></a></li><li data-case="moment" data-category="sqats" data-peek="/projects/moment/preview.mp4" data-work=""><a href="/work/moment"><img alt="" height="675" src="/projects/moment/cover.webp" width="1200"/><span data-title="">Moment</span> — <span data-subtitle="">Sentence building</span></a></li><li data-case="bottow-script" data-category="sqats" data-peek="/projects/bottow-script/preview.mp4" data-work=""><a href="/work/bottow-script"><img alt="" height="675" src="/projects/bottow-script/cover.webp" width="1200"/><span data-title="">Bottow Script</span> — <span data-subtitle="">Script reader</span></a></li><li data-case="kio" data-category="sqats" data-peek="/projects/kio/preview.mp4" data-work=""><a href="/work/kio"><img alt="" height="675" src="/projects/kio/cover.webp" width="1200"/><span data-title="">kio</span> — <span data-subtitle="">C++ practice</span></a></li><li data-case="tatis" data-category="sqats" data-peek="/projects/tatis/preview.mp4" data-work=""><a href="/work/tatis"><img alt="" height="675" src="/projects/tatis/cover.webp" width="1200"/><span data-title="">tatis</span> — <span data-subtitle="">Statistics practice</span></a></li></ul>
+</div>
+<p aria-live="polite" class="works__caption">
+<span class="works__title" data-caption-title="" data-goo=""></span>
+<span class="works__subtitle" data-caption-subtitle="" data-goo=""></span>
+</p>
+</div>
+</section>
+<section aria-label="Case" class="case" id="case">
+<div class="case__panel"><article class="case__entry" data-case="overhear" data-title="overhear — Nothingham" hidden="">
+<div class="case__text"><h2 class="case__title film-title"><span data-goo="">overhear</span></h2>
+<p class="case__headline" data-case-fade="">Listening notebook</p><div class="case__outro"><p class="case__about" data-case-fade="">Listen to conversations, follow the text and save expressions you would like to use. The phrases stay connected to the dialogue where you heard them.</p>
+<dl class="case__facts" data-case-fade=""><div><dt>Collection</dt><dd>Sqats</dd></div>
+<div><dt>Project site</dt><dd><a href="https://overhear-epi.pages.dev" rel="noopener noreferrer" target="_blank">Open overhear</a></dd></div></dl></div></div>
+<ul aria-label="overhear" class="case__media"><li data-aspect="1.5000" data-full="/projects/overhear/detail.webp" data-span="full"><img alt="overhear — Listening notebook" decoding="async" loading="lazy" src="/projects/overhear/detail.webp"/></li><li data-aspect="1.5" data-poster="/projects/overhear/detail.webp" data-span="full"><video loop="" muted="" playsinline="" preload="none" src="/projects/overhear/preview.mp4"></video></li></ul></article><article class="case__entry" data-case="abstriv" data-title="abstriv — Nothingham" hidden="">
+<div class="case__text"><h2 class="case__title film-title"><span data-goo="">abstriv</span></h2>
+<p class="case__headline" data-case-fade="">Paper discovery</p><div class="case__outro"><p class="case__about" data-case-fade="">Browse research papers and open an abstract that catches your interest. Each abstract offers a quick way into a new research question.</p>
+<dl class="case__facts" data-case-fade=""><div><dt>Collection</dt><dd>Sqats</dd></div>
+<div><dt>Project site</dt><dd><a href="https://abstriv.hamalfi-jp.workers.dev" rel="noopener noreferrer" target="_blank">Open abstriv</a></dd></div></dl></div></div>
+<ul aria-label="abstriv" class="case__media"><li data-aspect="1.5000" data-full="/projects/abstriv/detail.webp" data-span="full"><img alt="abstriv — Paper discovery" decoding="async" loading="lazy" src="/projects/abstriv/detail.webp"/></li><li data-aspect="1.5" data-poster="/projects/abstriv/detail.webp" data-span="full"><video loop="" muted="" playsinline="" preload="none" src="/projects/abstriv/preview.mp4"></video></li></ul></article><article class="case__entry" data-case="colorlyst" data-title="ColorLyst — Nothingham" hidden="">
+<div class="case__text"><h2 class="case__title film-title"><span data-goo="">ColorLyst</span></h2>
+<p class="case__headline" data-case-fade="">The original Nothingham collection</p><div class="case__outro"><p class="case__about" data-case-fade="">ColorLyst is the original Nothingham site. Explore the palette project, typing and crystal tools, and four interactive visual studies in their original setting.</p>
+<dl class="case__facts" data-case-fade=""><div><dt>Collection</dt><dd>Nothingham</dd></div>
+<div><dt>Project site</dt><dd><a href="/colorlyst/" rel="noopener noreferrer">Open ColorLyst</a></dd></div></dl></div></div>
+<ul aria-label="ColorLyst" class="case__media"><li data-aspect="1.0000" data-full="/projects/colorlyst/detail.webp" data-span="full"><img alt="ColorLyst — Color palettes" decoding="async" loading="lazy" src="/projects/colorlyst/detail.webp"/></li></ul></article><article class="case__entry" data-case="density-cubes" data-title="Density Cubes — Nothingham" hidden="">
+<div class="case__text"><h2 class="case__title film-title"><span data-goo="">Density Cubes</span></h2>
+<p class="case__headline" data-case-fade="">Volume and density</p><div class="case__outro"><p class="case__about" data-case-fade="">A field of small cubes makes changes in density visible. As the field moves, pockets of color and empty space appear inside the volume.</p>
+<dl class="case__facts" data-case-fade=""><div><dt>Collection</dt><dd>Nothingham</dd></div>
+<div><dt>Project site</dt><dd><a href="/colorlyst/generative/density" rel="noopener noreferrer">Open Density Cubes</a></dd></div></dl></div></div>
+<ul aria-label="Density Cubes" class="case__media"><li data-aspect="1.0458" data-full="/projects/density-cubes/detail.webp" data-span="full"><img alt="Density Cubes — Volume and density" decoding="async" loading="lazy" src="/projects/density-cubes/detail.webp"/></li></ul></article><article class="case__entry" data-case="piece" data-title="Piece — Nothingham" hidden="">
+<div class="case__text"><h2 class="case__title film-title"><span data-goo="">Piece</span></h2>
+<p class="case__headline" data-case-fade="">English vocabulary</p><div class="case__outro"><p class="case__about" data-case-fade="">Start with a meaning, recall the English word, then type it. Recognize and Recall let you practise the same vocabulary in two different ways.</p>
+<dl class="case__facts" data-case-fade=""><div><dt>Collection</dt><dd>Sqats</dd></div>
+<div><dt>Project site</dt><dd><a href="https://sqats.pages.dev/piece" rel="noopener noreferrer" target="_blank">Open Piece</a></dd></div></dl></div></div>
+<ul aria-label="Piece" class="case__media"><li data-aspect="1.5000" data-full="/projects/piece/detail.webp" data-span="full"><img alt="Piece — English vocabulary" decoding="async" loading="lazy" src="/projects/piece/detail.webp"/></li><li data-aspect="1.5" data-poster="/projects/piece/detail.webp" data-span="full"><video loop="" muted="" playsinline="" preload="none" src="/projects/piece/preview.mp4"></video></li></ul></article><article class="case__entry" data-case="piece-flow" data-title="Piece Flow — Nothingham" hidden="">
+<div class="case__text"><h2 class="case__title film-title"><span data-goo="">Piece Flow</span></h2>
+<p class="case__headline" data-case-fade="">Conversation practice</p><div class="case__outro"><p class="case__about" data-case-fade="">Listen to an exchange, reconstruct it and try your own reply. Piece Flow keeps each line of English in the context of a conversation.</p>
+<dl class="case__facts" data-case-fade=""><div><dt>Collection</dt><dd>Sqats</dd></div>
+<div><dt>Project site</dt><dd><a href="https://sqats.pages.dev/flow" rel="noopener noreferrer" target="_blank">Open Piece Flow</a></dd></div></dl></div></div>
+<ul aria-label="Piece Flow" class="case__media"><li data-aspect="1.5000" data-full="/projects/piece-flow/detail.webp" data-span="full"><img alt="Piece Flow — Conversation practice" decoding="async" loading="lazy" src="/projects/piece-flow/detail.webp"/></li><li data-aspect="1.5" data-poster="/projects/piece-flow/detail.webp" data-span="full"><video loop="" muted="" playsinline="" preload="none" src="/projects/piece-flow/preview.mp4"></video></li></ul></article><article class="case__entry" data-case="moment" data-title="Moment — Nothingham" hidden="">
+<div class="case__text"><h2 class="case__title film-title"><span data-goo="">Moment</span></h2>
+<p class="case__headline" data-case-fade="">Sentence building</p><div class="case__outro"><p class="case__about" data-case-fade="">Turn a Japanese prompt into an English sentence. Pick words or type the answer yourself, then try the next prompt.</p>
+<dl class="case__facts" data-case-fade=""><div><dt>Collection</dt><dd>Sqats</dd></div>
+<div><dt>Project site</dt><dd><a href="https://sqats.pages.dev/moment" rel="noopener noreferrer" target="_blank">Open Moment</a></dd></div></dl></div></div>
+<ul aria-label="Moment" class="case__media"><li data-aspect="1.5000" data-full="/projects/moment/detail.webp" data-span="full"><img alt="Moment — Sentence building" decoding="async" loading="lazy" src="/projects/moment/detail.webp"/></li><li data-aspect="1.5" data-poster="/projects/moment/detail.webp" data-span="full"><video loop="" muted="" playsinline="" preload="none" src="/projects/moment/preview.mp4"></video></li></ul></article><article class="case__entry" data-case="bottow-script" data-title="Bottow Script — Nothingham" hidden="">
+<div class="case__text"><h2 class="case__title film-title"><span data-goo="">Bottow Script</span></h2>
+<p class="case__headline" data-case-fade="">Script reader</p><div class="case__outro"><p class="case__about" data-case-fade="">Paste a manuscript or open a text file and set your reading pace. English text can also be read aloud.</p>
+<dl class="case__facts" data-case-fade=""><div><dt>Collection</dt><dd>Sqats</dd></div>
+<div><dt>Project site</dt><dd><a href="https://sqats.pages.dev/bottow" rel="noopener noreferrer" target="_blank">Open Bottow Script</a></dd></div></dl></div></div>
+<ul aria-label="Bottow Script" class="case__media"><li data-aspect="1.5000" data-full="/projects/bottow-script/detail.webp" data-span="full"><img alt="Bottow Script — Script reader" decoding="async" loading="lazy" src="/projects/bottow-script/detail.webp"/></li><li data-aspect="1.5" data-poster="/projects/bottow-script/detail.webp" data-span="full"><video loop="" muted="" playsinline="" preload="none" src="/projects/bottow-script/preview.mp4"></video></li></ul></article><article class="case__entry" data-case="kio" data-title="kio — Nothingham" hidden="">
+<div class="case__text"><h2 class="case__title film-title"><span data-goo="">kio</span></h2>
+<p class="case__headline" data-case-fade="">C++ practice</p><div class="case__outro"><p class="case__about" data-case-fade="">Read a short C++ problem, watch the solution unfold and write the code yourself to check your understanding.</p>
+<dl class="case__facts" data-case-fade=""><div><dt>Collection</dt><dd>Sqats</dd></div>
+<div><dt>Project site</dt><dd><a href="https://sqats.pages.dev/kio/" rel="noopener noreferrer" target="_blank">Open kio</a></dd></div></dl></div></div>
+<ul aria-label="kio" class="case__media"><li data-aspect="1.5000" data-full="/projects/kio/detail.webp" data-span="full"><img alt="kio — C++ practice" decoding="async" loading="lazy" src="/projects/kio/detail.webp"/></li><li data-aspect="1.5" data-poster="/projects/kio/detail.webp" data-span="full"><video loop="" muted="" playsinline="" preload="none" src="/projects/kio/preview.mp4"></video></li></ul></article><article class="case__entry" data-case="tatis" data-title="tatis — Nothingham" hidden="">
+<div class="case__text"><h2 class="case__title film-title"><span data-goo="">tatis</span></h2>
+<p class="case__headline" data-case-fade="">Statistics practice</p><div class="case__outro"><p class="case__about" data-case-fade="">Work through statistics questions in sets of ten. Choose an answer, practise recalling it and come back for review.</p>
+<dl class="case__facts" data-case-fade=""><div><dt>Collection</dt><dd>Sqats</dd></div>
+<div><dt>Project site</dt><dd><a href="https://sqats.pages.dev/tatis" rel="noopener noreferrer" target="_blank">Open tatis</a></dd></div></dl></div></div>
+<ul aria-label="tatis" class="case__media"><li data-aspect="1.5000" data-full="/projects/tatis/detail.webp" data-span="full"><img alt="tatis — Statistics practice" decoding="async" loading="lazy" src="/projects/tatis/detail.webp"/></li><li data-aspect="1.5" data-poster="/projects/tatis/detail.webp" data-span="full"><video loop="" muted="" playsinline="" preload="none" src="/projects/tatis/preview.mp4"></video></li></ul></article></div>
+</section>
+<nav aria-label="Projects" class="case__nav">
+<button class="case__back" type="button">
+<svg aria-hidden="true" class="case__arrow" height="24" viewbox="0 0 24 24" width="24">
+<path d="M19.5 12H5" pathlength="1"></path>
+<path d="M10.25 6.75 5 12l5.25 5.25"></path>
+</svg>
+<span>All projects</span>
+</button>
+<span aria-live="polite" class="case__count"></span>
+</nav>
+<div aria-hidden="true" class="case-ground"></div>
+<section aria-label="About" class="about" id="about">
+<div aria-hidden="true" class="about__stage" data-about-scene="/studio/scenes/about/preset.json"></div>
+<div aria-hidden="true" class="about__shade" data-about-fade=""></div>
+<div class="about__scroll">
+<div class="about__content"><div class="about__head"><h2 class="about__title film-title"><span class="about__line" data-goo="">About</span><span class="about__line" data-goo="">Nothingham</span></h2><div class="about__lead"><p data-goo="">Nothingham explores color, computation and motion. Our work spans density functional theory (DFT), interactive visual studies and tools for daily practice. On the home screen, points sample a hydrogenic orbital’s probability density; the two colors distinguish the signs of its wavefunction.</p></div></div>
+<div class="about__block about__items"><p class="about__label" data-goo="">Collections</p>
+<div class="about__item"><h3 class="about__name" data-goo="">ColorLyst</h3><p data-goo="">The original Nothingham site lives here as ColorLyst. Rooted in Matsumushi, Osaka, it brings together a palette tool, small web projects and generative studies. Density Cubes is a study of moving color fields in a three-dimensional lattice.</p></div>
+<div class="about__item"><h3 class="about__name" data-goo="">Sqats</h3><p data-goo="">Sqats brings eight tools for language, code, statistics and research into one collection. Listen to a conversation, write a line of C++, or open a paper and read its abstract.</p></div></div>
+<div class="about__cta"><a class="about__button" data-go="portfolio" href="/portfolio"><span data-goo="">Explore the projects</span></a></div></div>
+</div>
+</section>
+<section aria-label="Contacts" class="contacts" id="contacts">
+<div class="contacts__inner">
+<div class="contacts__meta" data-contacts-fade=""><h2 class="profile-heading">Contact</h2><span>Nothingham</span></div>
+<div aria-hidden="true" class="contacts__face" data-contacts-face=""></div>
+<nav aria-label="Contacts" class="contacts__links"><a class="contacts__link" href="https://github.com/hamalfi-jp" rel="noopener noreferrer" target="_blank"><span class="contacts__liquid film-title"><span data-goo="">GitHub</span></span><span aria-hidden="true" class="contacts__crisp">GitHub</span><small class="profile-id">@hamalfi-jp</small></a><a class="contacts__link" href="https://orcid.org/0000-0003-0798-8384" rel="noopener noreferrer" target="_blank"><span class="contacts__liquid film-title"><span data-goo="">ORCID</span></span><span aria-hidden="true" class="contacts__crisp">ORCID</span><small class="profile-id">0000-0003-0798-8384</small></a></nav>
+<div class="contacts__legal" data-contacts-fade="">
+<span>Nothingham</span>
+<a data-privacy="" href="/privacy">Privacy &amp; cookies</a>
+</div>
+</div>
+<span aria-hidden="true" class="contacts__frame"><i></i><i></i><i></i><i></i></span>
+<div aria-hidden="true" class="contacts__shade"></div>
+</section>
+</main>
+<aside aria-labelledby="privacy-title" class="privacy" data-title="Privacy &amp; cookies — Nothingham" hidden="">
+<div class="privacy__sheet" tabindex="-1">
+<button aria-label="Close" class="privacy__close control" type="button"><svg aria-hidden="true" class="control__line" viewbox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"></path></svg></button>
+<h2 class="privacy__title film-title" id="privacy-title"><span data-goo="">Privacy</span> <span class="privacy__amp" data-goo="">&amp;</span> <span data-goo="">cookies</span></h2>
+<div class="privacy__text"><p>This local portfolio links to project websites, GitHub and ORCID. Following a link opens that service in a new tab. Images and project previews on this site load from the local copy.</p></div>
+</div>
+</aside>
+<video aria-hidden="true" class="film" data-film="hero-about" muted="" playsinline="" preload="none" src="/studio/film/hero-about.mp4"></video>
+<video aria-hidden="true" class="film" data-film="about-hero" muted="" playsinline="" preload="none" src="/studio/film/about-hero.mp4"></video>
+<p class="turn">Turn your phone upright</p>
+<script src="/studio/assets/main-Cm-r6kin.js" type="module"></script>
+</body>
 </html>
