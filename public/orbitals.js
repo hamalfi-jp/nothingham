@@ -1,4 +1,4 @@
-import { orbitalPointer } from './orbital-view.js'
+import { orbitalBrush } from './orbital-view.js'
 
 const orbitals = [
   { id: '4f-xyz', label: '4f(xyz)' },
@@ -40,5 +40,5 @@ export function prepareOrbitalScene() {
     film.src = folder + '/' + film.dataset.film + '.mp4'
   }
 
-  orbitalPointer(hero)
+  orbitalBrush(hero)
 }

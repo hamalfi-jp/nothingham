@@ -35,20 +35,23 @@
   .portfolio__bar .filters__item { font-size: max(1.35rem, 13px); }
 }
 
+html[data-screen="hero"], html[data-screen="hero"] body { touch-action: pinch-zoom; }
 .stage:not(.stage--still) { background: #10191d; }
 .stage.stage--still {
   background-color: #10191d;
   background-size: auto min(100%, 110vw);
   transform: none;
 }
-.stage canvas, .stage--still { filter: hue-rotate(var(--patina-hue, 0deg)) saturate(var(--patina-chroma, 1)); }
+.stage .orbital-still-trail { position: absolute; inset: 0; pointer-events: none; filter: hue-rotate(65deg) saturate(1.65); }
+.stage .orbital-still-trail[hidden] { display: none; }
 .stage canvas { width: 100%; height: 100%; display: block; }
 .stage .orbital-volume {
   position: absolute; inset: 0; pointer-events: none; opacity: 0;
   background: radial-gradient(ellipse at 40% 40%, #1a2328, #10181d 58%, #0d1114);
   transition: opacity .55s ease;
 }
-.stage .orbital-volume.is-visible { opacity: 1; }
+.stage .orbital-volume.is-visible { opacity: var(--orbital-opacity, 1); }
+.stage .orbital-volume.is-traveling { transition: none; }
 .about__stage--still::after {
   inset: 0;
   background: var(--orbital-dots) center / cover no-repeat, var(--bg);

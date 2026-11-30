@@ -1,4 +1,4 @@
-import { orbitalRadius, orbitalPointer } from './orbital-view.js'
+import { orbitalRadius, orbitalBrush } from './orbital-view.js'
 import { buildFlow, advanceFlow } from './orbital-flow.js'
 
 const vertex = `
@@ -42,11 +42,17 @@ const fragment = `
 precision mediump float;
 varying vec3 pigment;
 varying float opacity;
+uniform sampler2D brushMask;
+uniform vec2 inverseResolution;
+uniform float brushAmount;
 void main() {
   vec2 q=2.0*gl_PointCoord-1.0;
   float d=dot(q,q);
   if(d>=1.0) discard;
-  gl_FragColor=vec4(pigment,opacity*pow(1.0-d,1.2));
+  float wear=texture2D(brushMask,gl_FragCoord.xy*inverseResolution).r*brushAmount;
+  float light=dot(pigment,vec3(.2126,.7152,.0722));
+  vec3 patina=pigment.b>pigment.r ? vec3(.93,.65,1.50) : vec3(1.53,1.18,.52);
+  gl_FragColor=vec4(mix(pigment,light*patina+.09,smoothstep(.04,.9,wear)),opacity*pow(1.0-d,1.2));
 }`
 
 function programFor(gl) {
@@ -129,7 +135,13 @@ async function prepare(stage) {
     gl.enableVertexAttribArray(slot)
     gl.vertexAttribPointer(slot,size,gl.FLOAT,false,28,offset)
   }
-  const uniforms=Object.fromEntries(['right','up','eye','scale','pixelScale','dpr'].map(name=>[name,gl.getUniformLocation(program,name)]))
+  const uniforms=Object.fromEntries(['right','up','eye','scale','pixelScale','dpr','brushAmount','inverseResolution'].map(name=>[name,gl.getUniformLocation(program,name)]))
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT,1)
+  for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,key,gl.LINEAR)
+  for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE)
+  const brush=orbitalBrush(stage)
+  let brushHeight=0,brushVersion=-1
   const flowUniform=gl.getUniformLocation(program,'flow[0]'), flow=new Float32Array(32)
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
   const sort=depthOrder(points,fields,wide ? Uint32Array : Uint16Array)
@@ -139,19 +151,34 @@ async function prepare(stage) {
   let lastSort=-Infinity
   return {
     canvas,
-    draw(time,seconds,angle,elevation) {
+    draw(time,seconds,angle,elevation,handoff=0,recede=0) {
       const dpr=Math.min(devicePixelRatio||1,2), w=Math.round(stage.clientWidth*dpr), h=Math.round(stage.clientHeight*dpr)
       if (!w||!h) return
       if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
       const ca=Math.cos(angle),sa=Math.sin(angle),ce=Math.cos(elevation),se=Math.sin(elevation)
       const x=ca*ce,y=sa*ce,z=se
       advanceFlow(flow,seconds,axial)
+      if(handoff>0) for(let k=0;k<flow.length;k+=4) {
+        flow[k]*=1-handoff;flow[k+1]*=1-handoff
+        flow[k+2]+=(1-flow[k+2])*handoff
+        flow[k+3]=Math.atan2(Math.sin(flow[k+3]),Math.cos(flow[k+3]))*(1-handoff)
+      }
       gl.uniform4fv(flowUniform,flow)
       if(time-lastSort>120 || seconds===0) {
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,sort(x,y,z,flow),gl.DYNAMIC_DRAW)
         lastSort=time
       }
-      const size=orbitalRadius(w,h)
+      brush.read(performance.now())
+      if(brushHeight!==brush.height) {
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,brush.width,brush.height,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,brush.bytes)
+        brushHeight=brush.height;brushVersion=brush.version
+      } else if(brushVersion!==brush.version) {
+        gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,brush.width,brush.height,gl.LUMINANCE,gl.UNSIGNED_BYTE,brush.bytes)
+        brushVersion=brush.version
+      }
+      gl.uniform2f(uniforms.inverseResolution,1/w,1/h)
+      gl.uniform1f(uniforms.brushAmount,brush.active?(1-recede)*(1-handoff):0)
+      const size=orbitalRadius(w,h)*(1-.23*recede)
       gl.viewport(0,0,w,h)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.uniform3f(uniforms.right,-sa,ca,0)
@@ -168,13 +195,25 @@ async function prepare(stage) {
 export function orbitalFrame(scene) {
   const stage=scene.el, reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let live, loading=false, elapsed=0, last=0, lastDraw=-Infinity, lastBackdrop=-Infinity
-  const pointer=orbitalPointer(stage)
+  let parked=false
+  const brush=orbitalBrush(stage)
+  // Feed the same screen-space texture to the intro renderer and the live cloud.
+  scene.paintBrush=()=>{
+    const {lens,lensSoftness,trail}=scene.preset.photo
+    Object.assign(brush,{lens,softness:lensSoftness,life:trail})
+    brush.read(performance.now())
+    scene.brushLive=brush.active
+    if(brush.active && scene.brushBytes.length===brush.bytes.length){
+      scene.brushBytes.set(brush.bytes);scene.brushTex.needsUpdate=true;scene.needsRender=true
+    }
+  }
   document.addEventListener('visibilitychange',()=>{last=0})
   return time=>{
     const home=document.documentElement.dataset.screen==='hero'
-    const resting=home && scene.handoff<.01 && scene.recede<.01
+    const handoff=scene.handoff,recede=scene.recede
+    const resting=home && handoff===0 && recede===0
     // Once the live layer covers the intro, spare its second WebGL renderer.
-    if(!resting || !live?.canvas.classList.contains('is-visible') || time-lastBackdrop>250) {
+    if(!live?.canvas.classList.contains('is-visible') || handoff>.68 || (!parked && time-lastBackdrop>250) || !scene.shown) {
       scene.frame(time)
       lastBackdrop=time
     }
@@ -185,19 +224,30 @@ export function orbitalFrame(scene) {
         live?.canvas.addEventListener('webglcontextlost',()=>{live.canvas.remove();live=null;loading=false})
       }).catch(()=>{}) // The baked view remains usable when the live layer is unavailable.
     }
-    const active=resting && scene.shown && !reduced.matches && !document.hidden &&
+    const active=scene.shown && !reduced.matches && !document.hidden &&
       !document.documentElement.classList.contains('is-intro')
     if (!live || !active) {
       live?.canvas.classList.remove('is-visible')
-      if(!home) elapsed=0
       last=0
       return
     }
-    elapsed+=last?Math.min(time-last,1000):0
-    last=time
+    elapsed+=resting && last?Math.min(time-last,100):0
+    last=resting?time:0
+    // The portfolio holds the last pose under its cards. Redraw only when it
+    // moves again or viewport dimensions change.
+    const atRest=!home && recede===1 && handoff===0
+    const viewport=stage.clientWidth+'x'+stage.clientHeight
+    if(atRest && parked===viewport) return
     if(time-lastDraw<1000/30) return
+    parked=atRest?viewport:false
     lastDraw=time
-    live.draw(time,elapsed/1000,.56-elapsed*Math.PI*2/180000+pointer.x*.16,.25-pointer.y*.10)
+    const rotation=-elapsed*Math.PI*2/180000
+    const angle=.56+Math.atan2(Math.sin(rotation),Math.cos(rotation))*(1-handoff)
+    live.draw(time,elapsed/1000,angle,.25,handoff,recede)
+    live.canvas.classList.toggle('is-traveling',!resting)
+    live.canvas.style.setProperty('--orbital-opacity',Math.min(1,(1-handoff)/.22))
+    live.canvas.style.filter=recede?'brightness('+(1-.48*recede)+') blur('+(2*recede)+'px)':''
+    scene.orbitalPullback=.85+1.25*Math.abs(Math.atan2(Math.sin(rotation),Math.cos(rotation)))/Math.PI
     live.canvas.classList.add('is-visible')
   }
 }
