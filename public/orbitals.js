@@ -1,9 +1,9 @@
 const orbitals = [
-  { id: '4f-xyz', label: '4f(xyz)', weight: 5 },
-  { id: '4f-z3', label: '4f(z³)', weight: 5 },
-  { id: '3d-z2', label: '3d(z²)', weight: 1 },
-  { id: '3d-xy', label: '3d(xy)', weight: 1 },
-  { id: '2p-z', label: '2p(z)', weight: 1 },
+  { id: '4f-xyz', label: '4f(xyz)' },
+  { id: '4f-z3', label: '4f(z³)' },
+  { id: '3d-z2', label: '3d(z²)' },
+  { id: '3d-xy', label: '3d(xy)' },
+  { id: '2p-z', label: '2p(z)' },
 ]
 
 function chooseOrbital() {
@@ -14,14 +14,33 @@ function chooseOrbital() {
   } catch { /* The scene also works without storage. */ }
   const active = orbitals.find(model => model.id === current)
   if (location.pathname !== '/' && active) return active
-  const candidates = previous ? orbitals.filter(model => model.id !== previous) : orbitals.slice(0, 2)
-  let pick = Math.random() * candidates.reduce((sum, model) => sum + model.weight, 0)
-  const selected = candidates.find(model => (pick -= model.weight) < 0) || candidates[0]
+  const candidates = orbitals.filter(model => model.id !== previous)
+  const selected = candidates[Math.floor(Math.random() * candidates.length)]
   try {
     sessionStorage.setItem('nothingham.shell.current', selected.id)
     localStorage.setItem('nothingham.shell.previous', selected.id)
   } catch { /* Ignore storage restrictions. */ }
   return selected
+}
+
+// Drive the camera from the existing scene clock. Only the artwork turns.
+export function orbitalFrame(scene) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const turn = Math.PI * 2
+  let angle = 0, previousTime
+  scene.setBleed(.65)
+  return time => {
+    const dt = Math.min(100, Math.max(0, time - (previousTime ?? time)))
+    previousTime = time
+    if (!reduced.matches && !document.hidden && scene.shown && document.documentElement.dataset.screen === 'hero' &&
+        !document.documentElement.classList.contains('is-intro')) {
+      angle = (angle + dt * turn / 180000) % turn
+    }
+    // Settle to the opening frame of the film during its camera handoff.
+    const signedAngle = angle > Math.PI ? angle - turn : angle
+    scene.setRoll(reduced.matches ? 0 : signedAngle * (1 - scene.handoff))
+    scene.frame(time)
+  }
 }
 
 export function prepareOrbitalScene() {

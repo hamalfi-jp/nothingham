@@ -38,7 +38,20 @@ def surface(model):
     dirs = unit(verts)
     sign = np.sign(harmonic(*dirs.T))
     verts /= np.max(np.linalg.norm(verts, axis=1))
-    return verts, faces, normals, sign
+    # Sample the surface by triangle area once. Grains stay on the same lobe
+    # as the camera moves, including across the still-to-film handoff.
+    rng = np.random.default_rng(72)
+    triangles = verts[faces]
+    area = np.linalg.norm(np.cross(triangles[:,1]-triangles[:,0], triangles[:,2]-triangles[:,0]), axis=1)
+    grain_faces = faces[rng.choice(len(faces), 115000, p=area/area.sum())]
+    u = np.sqrt(rng.random(len(grain_faces)))
+    v = rng.random(len(grain_faces))
+    weights = np.stack([1-u, u*(1-v), u*v], axis=1)[:,:,None]
+    grains = (verts[grain_faces]*weights).sum(axis=1)
+    grain_normals = unit((normals[grain_faces]*weights).sum(axis=1))
+    grains += grain_normals * rng.exponential(.0065, (len(grains),1))
+    tint = rng.uniform(.63,1.18,(len(grains),1))
+    return verts, faces, normals, sign, grains, grain_faces[:,0], tint
 
 @njit
 def raster(projected, faces, colors, image):
@@ -76,7 +89,7 @@ def background(w,h):
                      16+23*skylight+2*warmth+noise],-1).astype(np.uint8)
 
 def render(mesh, back, t):
-    verts, faces, normals, sign = mesh
+    verts, faces, normals, sign, grains, grain_vertices, tint = mesh
     # Camera basis in orbital coordinates (physical z remains near vertical).
     azimuth, elevation, roll = .33 + .62*t, .17 + .09*t, -.21 + .1*t
     eye = np.array([np.cos(azimuth)*np.cos(elevation),np.sin(azimuth)*np.cos(elevation),np.sin(elevation)])
@@ -94,7 +107,7 @@ def render(mesh, back, t):
     pigment = np.where(sign[:,None]>0, [41,123,133], [194,98,60])
     diffuse = np.clip(n @ unit(np.array([-.5,.74,.6])),0,1)
     colors = pigment*(.29+.70*diffuse[:,None])*brushed[:,None]
-    colors += softbox[:,None]*[166,157,136]+strip[:,None]*[141,148,143]+blue[:,None]*[45,82,101]
+    colors += softbox[:,None]*[105,101,92]+strip[:,None]*[82,86,84]+blue[:,None]*[33,64,78]
     colors += (1-n[:,2].clip(0,1))[:,None]**3 * [30,38,42]
     image = back.copy()
     h,w = image.shape[:2]
@@ -102,6 +115,13 @@ def render(mesh, back, t):
     projection = size*5/(5-p[:,2])
     screen = np.stack([w*.5+p[:,0]*projection,h*(.50-.014*t)-p[:,1]*projection,p[:,2]],-1)
     depth = raster(screen, faces, np.clip(colors,0,255), image)
+    dots = grains @ rot.T
+    scale = size*5/(5-dots[:,2])
+    dx = np.rint(w*.5+dots[:,0]*scale).astype(int)
+    dy = np.rint(h*(.50-.014*t)-dots[:,1]*scale).astype(int)
+    visible = dots[:,2] >= depth[dy,dx]-.006
+    ink = colors[grain_vertices]*.70 + pigment[grain_vertices]*.46 + [49,51,48]
+    image[dy[visible],dx[visible]] = (ink[visible]*tint[visible]).clip(0,255)
     return Image.fromarray(image), Image.fromarray(np.where(depth<-2,22,142+depth*98).astype(np.uint8))
 
 def bake(model):
