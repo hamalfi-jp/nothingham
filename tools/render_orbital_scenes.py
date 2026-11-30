@@ -33,50 +33,63 @@ def surface(model):
     r = np.maximum(np.sqrt(x*x+y*y+z*z), 1e-8)
     # r is in units of the radial amplitude maximum, l*n*a0 (n = l+1).
     psi = r**l * np.exp(l*(1-r)) * harmonic(x/r, y/r, z/r)
-    verts, faces, normals, _ = marching_cubes(np.abs(psi), 0.32, spacing=(grid[1]-grid[0],)*3)
-    verts += grid[0]
-    dirs = unit(verts)
-    sign = np.sign(harmonic(*dirs.T))
-    verts /= np.max(np.linalg.norm(verts, axis=1))
-    # Sample the surface by triangle area once. Grains stay on the same lobe
-    # as the camera moves, including across the still-to-film handoff.
     rng = np.random.default_rng(72)
-    triangles = verts[faces]
-    area = np.linalg.norm(np.cross(triangles[:,1]-triangles[:,0], triangles[:,2]-triangles[:,0]), axis=1)
-    grain_faces = faces[rng.choice(len(faces), 115000, p=area/area.sum())]
-    u = np.sqrt(rng.random(len(grain_faces)))
-    v = rng.random(len(grain_faces))
-    weights = np.stack([1-u, u*(1-v), u*v], axis=1)[:,:,None]
-    grains = (verts[grain_faces]*weights).sum(axis=1)
-    grain_normals = unit((normals[grain_faces]*weights).sum(axis=1))
-    grains += grain_normals * rng.exponential(.0065, (len(grains),1))
-    tint = rng.uniform(.63,1.18,(len(grains),1))
-    return verts, faces, normals, sign, grains, grain_faces[:,0], tint
+    layers = []
+    outer_radius = None
+    # Three density levels give the lobe a translucent interior. On the
+    # outer level, fine broken contours suggest the finish of brushed metal.
+    for level, count in [(0.32, 61000), (0.48, 10500), (0.69, 6500)]:
+        verts, faces, normals, _ = marching_cubes(np.abs(psi), level, spacing=(grid[1]-grid[0],)*3)
+        verts += grid[0]
+        if outer_radius is None:
+            outer_radius = np.max(np.linalg.norm(verts,axis=1))
+        verts /= outer_radius
+        tris = verts[faces]
+        area = np.linalg.norm(np.cross(tris[:,1]-tris[:,0],tris[:,2]-tris[:,0]),axis=1)
+        ids = faces[rng.choice(len(faces),count*4,p=area/area.sum())]
+        u = np.sqrt(rng.random(len(ids)))
+        v = rng.random(len(ids))
+        weights = np.stack([1-u,u*(1-v),u*v],axis=1)[:,:,None]
+        pos = (verts[ids]*weights).sum(axis=1)
+        normal = unit((normals[ids]*weights).sum(axis=1))
+        az = np.arctan2(pos[:,1],pos[:,0])
+        wave = 35*pos[:,2] + 1.15*np.sin(2*az + 3*pos[:,2]) + .45*np.sin(az-4*pos[:,2])
+        band = np.exp(-((wave-np.rint(wave))/.135)**2)
+        odds = .17+.73*band if level == .32 else np.ones(len(ids))
+        chosen = np.flatnonzero(rng.random(len(ids))<odds)[:count]
+        pos,normal,band=pos[chosen],normal[chosen],band[chosen]
+        amp = rng.uniform(.45,1.,len(pos))*(.50+.48*band if level==.32 else .43)
+        pos += normal*rng.normal(0,.002 if level==.32 else .009,(len(pos),1))
+        layers.append((pos,normal,amp))
+    # A sparse halo is sampled from the volume probability, rather than
+    # distributing noise over the final image. Limit only the display extent.
+    direction=unit(rng.normal(size=(110000,3)))
+    magnitude=harmonic(*direction.T)
+    direction=direction[rng.random(len(direction)) < magnitude**2]
+    radial=rng.gamma(2*l+3,1/(2*l),len(direction))/outer_radius
+    halo=direction[radial<1.22]*radial[radial<1.22,None]
+    halo=halo[:9500]
+    layers.append((halo,unit(halo),rng.uniform(.10,.33,len(halo))))
+    pos,normal,amp=(np.concatenate(part) for part in zip(*layers))
+    phase=np.sign(harmonic(*unit(pos).T))
+    return pos, normal, phase, amp
 
 @njit
-def raster(projected, faces, colors, image):
-    h, w = image.shape[:2]
-    depth = np.full((h,w), -3., np.float32)
-    for a,b,c in faces:
-        x0,y0,z0 = projected[a]
-        x1,y1,z1 = projected[b]
-        x2,y2,z2 = projected[c]
-        det = (y1-y2)*(x0-x2)+(x2-x1)*(y0-y2)
-        if abs(det) < 1e-5:
-            continue
-        for y in range(max(0,int(np.floor(min(y0,y1,y2)))), min(h,int(np.ceil(max(y0,y1,y2)))+1)):
-            for x in range(max(0,int(np.floor(min(x0,x1,x2)))), min(w,int(np.ceil(max(x0,x1,x2)))+1)):
-                u = ((y1-y2)*(x-x2)+(x2-x1)*(y-y2))/det
-                v = ((y2-y0)*(x-x2)+(x0-x2)*(y-y2))/det
-                s = 1-u-v
-                if min(u,v,s) < 0:
+def paint(xy, radius, colors, opacity, order, image):
+    h,w=image.shape[:2]
+    depth=np.full((h,w),-3.,np.float32)
+    for i in order:
+        x,y,z=xy[i]
+        r=radius[i]
+        for row in range(max(0,int(np.floor(y-r))),min(h,int(np.ceil(y+r))+1)):
+            for col in range(max(0,int(np.floor(x-r))),min(w,int(np.ceil(x+r))+1)):
+                d=((col+.5-x)**2+(row+.5-y)**2)/r**2
+                if d>=1:
                     continue
-                z = u*z0+v*z1+s*z2
-                if z <= depth[y,x]:
-                    continue
-                depth[y,x] = z
-                for k in range(3):
-                    image[y,x,k] = u*colors[a,k]+v*colors[b,k]+s*colors[c,k]
+                alpha=opacity[i]*(1-d)**1.2
+                image[row,col] += alpha*(colors[i]-image[row,col])
+                if alpha>.065:
+                    depth[row,col]=z
     return depth
 
 def background(w,h):
@@ -89,44 +102,39 @@ def background(w,h):
                      16+23*skylight+2*warmth+noise],-1).astype(np.uint8)
 
 def render(mesh, back, t):
-    verts, faces, normals, sign, grains, grain_vertices, tint = mesh
-    # Camera basis in orbital coordinates (physical z remains near vertical).
-    azimuth, elevation, roll = .33 + .62*t, .17 + .09*t, -.21 + .1*t
-    eye = np.array([np.cos(azimuth)*np.cos(elevation),np.sin(azimuth)*np.cos(elevation),np.sin(elevation)])
-    right = unit(np.cross([0,0,1],eye))
-    up = np.cross(eye,right)
-    rot = np.stack([right*np.cos(roll)+up*np.sin(roll),up*np.cos(roll)-right*np.sin(roll),eye])
-    p, n = verts @ rot.T, unit(normals @ rot.T)
-    ref = 2*n[:,2,None]*n - np.array([0.,0.,1.])
-    rx,ry,rz = ref.T
-    softbox = np.exp(-((rx+.42)/.53)**4-((ry-.44)/.31)**4)
-    strip = np.exp(-((rx-.24+.24*ry)/.11)**2)*(.50+.50*np.maximum(rz,0))
-    blue = np.exp(-((rx-.68)/.38)**2-((ry+.28)/.66)**2)
-    # Subtle lathe marks in object space remain attached to the surface in motion.
-    brushed = .98+.023*np.cos(235*verts[:,2] + 8*verts[:,0])
-    pigment = np.where(sign[:,None]>0, [41,123,133], [194,98,60])
-    diffuse = np.clip(n @ unit(np.array([-.5,.74,.6])),0,1)
-    colors = pigment*(.29+.70*diffuse[:,None])*brushed[:,None]
-    colors += softbox[:,None]*[105,101,92]+strip[:,None]*[82,86,84]+blue[:,None]*[33,64,78]
-    colors += (1-n[:,2].clip(0,1))[:,None]**3 * [30,38,42]
-    image = back.copy()
-    h,w = image.shape[:2]
-    size = h*(.394+.035*t)
-    projection = size*5/(5-p[:,2])
-    screen = np.stack([w*.5+p[:,0]*projection,h*(.50-.014*t)-p[:,1]*projection,p[:,2]],-1)
-    depth = raster(screen, faces, np.clip(colors,0,255), image)
-    dots = grains @ rot.T
-    scale = size*5/(5-dots[:,2])
-    dx = np.rint(w*.5+dots[:,0]*scale).astype(int)
-    dy = np.rint(h*(.50-.014*t)-dots[:,1]*scale).astype(int)
-    visible = dots[:,2] >= depth[dy,dx]-.006
-    ink = colors[grain_vertices]*.70 + pigment[grain_vertices]*.46 + [49,51,48]
-    image[dy[visible],dx[visible]] = (ink[visible]*tint[visible]).clip(0,255)
-    return Image.fromarray(image), Image.fromarray(np.where(depth<-2,22,142+depth*98).astype(np.uint8))
+    pos,normals,phase,amp=mesh
+    # Fixed world-up: orbit about physical z with no camera roll.
+    az,elev=.56+.64*t,.25+.09*t
+    ca,sa,ce,se=np.cos(az),np.sin(az),np.cos(elev),np.sin(elev)
+    basis=np.array([[-sa,ca,0],[-ca*se,-sa*se,ce],[ca*ce,sa*ce,se]])
+    p,n=pos@basis.T,normals@basis.T
+    facing=n[:,2].clip(-1,1)
+    rim=(1-np.abs(facing))**1.9
+    light=np.clip(n@np.array([-.48,.67,.56]),0,1)
+    base=np.where(phase[:,None]>0,[54,156,160],[193,108,68])
+    colors=base*(.62+.42*light[:,None])+np.array([93,99,90])*rim[:,None]+np.array([52,47,32])*light[:,None]**4
+    reflected=2*facing[:,None]*n
+    ribbon=np.exp(-((reflected[:,0]+.32+.30*reflected[:,1])/.23)**2-((reflected[:,1]-.43)/.69)**2)
+    colors+=ribbon[:,None]*[105,99,80]
+    colors=np.clip(colors,0,255)
+    opacity=np.clip(amp*(.47+.60*rim+.35*light+.28*ribbon)*(.79+.21*facing),0,1)
+    h,w=back.shape[:2]
+    scale=h*(.40+.034*t)
+    persp=5/(5-p[:,2])
+    xy=np.stack([w*.5+p[:,0]*scale*persp,h*(.5-.014*t)-p[:,1]*scale*persp,p[:,2]],axis=1)
+    radius=np.maximum(.72,h/720*(1.1+.66*amp)*persp)
+    image=back.astype(np.float32)
+    depth=paint(xy,radius,colors,opacity,np.argsort(p[:,2]),image)
+    return Image.fromarray(image.astype(np.uint8)),Image.fromarray(np.where(depth<-2,22,np.clip(142+depth*98,23,255)).astype(np.uint8))
 
 def bake(model):
     mesh = surface(model)
     folder = SCENES / model
+    folder.mkdir(parents=True,exist_ok=True)
+    pos,normal,phase,amp=mesh
+    # Eight little-endian int16s per point: XYZ, normal, phase, opacity.
+    packed=np.column_stack([pos/1.25, normal, phase, amp])
+    (folder/'cloud.bin').write_bytes(np.rint(packed.clip(-1,1)*32767).astype('<i2').tobytes())
     for name,t in [('hero',0),('about',1)]:
         dest = folder/name
         dest.mkdir(exist_ok=True,parents=True)

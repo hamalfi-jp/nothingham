@@ -38,6 +38,12 @@
 .stage:not(.stage--still) { background: #10191d; }
 .stage canvas, .stage--still { filter: hue-rotate(var(--patina-hue, 0deg)) saturate(var(--patina-chroma, 1)); }
 .stage canvas { width: 100%; height: 100%; display: block; }
+.stage .orbital-volume {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at 40% 40%, #1a2328, #10181d 58%, #0d1114);
+  transition: opacity .55s ease;
+}
+.stage .orbital-volume.is-visible { opacity: 1; }
 .about__stage--still::after {
   inset: 0;
   background: var(--orbital-dots) center / cover no-repeat, var(--bg);

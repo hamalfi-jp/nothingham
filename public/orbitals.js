@@ -23,25 +23,7 @@ function chooseOrbital() {
   return selected
 }
 
-// Drive the camera from the existing scene clock. Only the artwork turns.
-export function orbitalFrame(scene) {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const turn = Math.PI * 2
-  let angle = 0, previousTime
-  scene.setBleed(.65)
-  return time => {
-    const dt = Math.min(100, Math.max(0, time - (previousTime ?? time)))
-    previousTime = time
-    if (!reduced.matches && !document.hidden && scene.shown && document.documentElement.dataset.screen === 'hero' &&
-        !document.documentElement.classList.contains('is-intro')) {
-      angle = (angle + dt * turn / 180000) % turn
-    }
-    // Settle to the opening frame of the film during its camera handoff.
-    const signedAngle = angle > Math.PI ? angle - turn : angle
-    scene.setRoll(reduced.matches ? 0 : signedAngle * (1 - scene.handoff))
-    scene.frame(time)
-  }
-}
+export { orbitalFrame } from './orbital-cloud.js'
 
 export function prepareOrbitalScene() {
   const model = chooseOrbital()
