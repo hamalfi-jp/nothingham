@@ -35,8 +35,17 @@
   .portfolio__bar .filters__item { font-size: max(1.35rem, 13px); }
 }
 
-.stage { background: radial-gradient(ellipse at 50% 48%, #152428, #0a1114 59%, #080c0f); }
+.stage:not(.stage--still) { background: #10191d; }
+.stage canvas, .stage--still { filter: hue-rotate(var(--patina-hue, 0deg)) saturate(var(--patina-chroma, 1)); }
 .stage canvas { width: 100%; height: 100%; display: block; }
+.about__stage--still::after {
+  inset: 0;
+  background: var(--orbital-dots) center / cover no-repeat, var(--bg);
+  clip-path: inset(0 0 0 calc(var(--edge, 1) * 100%));
+}
+@media (max-width: 767px), (orientation: portrait) {
+  .about__stage--still::after { inset: 0; clip-path: inset(calc(var(--edge, 1) * 100%) 0 0); }
+}
 .orbital-legend { position: absolute; left: 3.7%; bottom: 5%; margin: 0; color: #d9dedb;
   font: 450 clamp(13px,1vw,17px)/1.5 "TT Norms Pro",sans-serif; letter-spacing: .005em; pointer-events: none; }
 .orbital-legend strong { margin-left: .25em; color: #fff4df; }
