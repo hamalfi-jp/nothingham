@@ -49,11 +49,12 @@ export const fragment = `
 #endif
 precision highp float;
 uniform int kind;
-uniform bool isSurface, depthMap, pointStudy;
+uniform bool isSurface, depthMap, pointStudy, traceStudy;
 uniform float clock, motion, travel, brushAmount;
 uniform sampler2D brushMask;
 uniform vec2 inverseResolution;
 uniform vec3 right, up, eye;
+uniform vec3 positive, negative, positiveGlaze, negativeGlaze;
 varying vec3 rest, viewPosition, viewNormal;
 varying vec2 spinCS, finish;
 
@@ -88,14 +89,12 @@ float card(vec2 uv, vec2 halfSize, float softness) {
   return 1.-smoothstep(-softness,softness,distanceToCard);
 }
 
-vec3 satin(vec3 n, float accessibility, float crest) {
+vec3 satin(vec3 n, float accessibility, float crest, vec3 pigment, float contact) {
   vec3 v=normalize(vec3(-viewPosition.xy,5.-viewPosition.z));
   vec3 reflected=reflect(-v,n);
   float facing=clamp(dot(n,v),0.,1.);
   float oxide=.5+.5*sin(2.9*rest.z-2.3*rest.y+1.4*sin(2.7*rest.x));
-  vec3 teal=mix(vec3(.12,.30,.35),vec3(.30,.50,.46),oxide);
-  vec3 copper=mix(vec3(.48,.235,.19),vec3(.70,.42,.25),oxide);
-  vec3 base=finish.x>0.?teal:copper;
+  vec3 base=pigment*(.68+.19*oxide)+vec3(.024,.026,.029);
   float diffuse=max(0.,dot(n,vec3(-.46,.73,.50)));
   float sky=.5+.5*n.y;
   // Broad ivory softbox, a narrow copper kicker and cool edge fill.
@@ -107,17 +106,28 @@ vec3 satin(vec3 n, float accessibility, float crest) {
   float cool=exp(-7.*dot(r-vec2(-.83,-.13),r-vec2(-.83,-.13)));
   float rim=pow(1.-facing,3.);
   vec3 body=base*(.22+.46*diffuse+.24*sky+.07*crest);
-  vec3 metal=body + window*vec3(.60,.57,.48) + slit*vec3(.44,.43,.39)
-                 + cool*vec3(.075,.145,.18)+rim*vec3(.115,.15,.14);
+  vec3 metal=body + window*vec3(.48,.47,.44) + slit*vec3(.36,.35,.34)
+                 + cool*vec3(.056,.084,.10)+rim*vec3(.092,.110,.11);
+  metal+=contact*(.12+slit*.34+rim*.18)*mix(pigment,vec3(.96,.94,.89),.40);
   return metal*accessibility*mix(.76,1.,smoothstep(.14,.65,length(rest)));
 }
 
 void main() {
-  float wear=brushAmount>0.?smoothstep(.04,.91,texture2D(brushMask,gl_FragCoord.xy*inverseResolution).r)*brushAmount:0.;
+  // R is the lingering rubbed finish, G the short contact glint. BA stores
+  // signed screen-space velocity, in the same axes as viewNormal.xy.
+  vec4 stroke=vec4(0.,0.,.5,.5);
+  if(brushAmount>0.) stroke=texture2D(brushMask,gl_FragCoord.xy*inverseResolution);
+  if(traceStudy) stroke=vec4(1.,.70,.5,.5);
+  float amount=traceStudy?1.:brushAmount;
+  float wear=stroke.r*amount, contact=stroke.g*amount;
+  vec2 path=(stroke.ba*2.-1.)*contact;
+  vec3 ink=finish.x>0.?positive:negative;
+  vec3 glaze=finish.x>0.?positiveGlaze:negativeGlaze;
+  vec3 pigment=mix(ink,glaze,min(1.,.95*wear+.32*contact));
   float field=-.87*viewPosition.x+.19*viewPosition.z+.11*rest.x
                +.105*sin(4.2*rest.z-1.8*rest.y)+.079*mix(sin(2.8*rest.y),sin(.19*clock+2.8*rest.y),motion);
   // The film brings the skin back together before About's own particle wipe.
-  float coating=smoothstep(-.43,.47,field+.045+.38*travel-.27*wear);
+  float coating=smoothstep(-.43,.47,field+.045+.38*travel-.40*wear);
   if(pointStudy) coating=0.;
   vec3 n=normalize(viewNormal);
   float alpha=1.;
@@ -125,6 +135,14 @@ void main() {
   if(isSurface){
     float phase; vec3 grad;
     engraving(phase,grad);
+    grad.xy=mat2(spinCS.x,spinCS.y,-spinCS.y,spinCS.x)*grad.xy;
+    vec3 tangent=vec3(dot(grad,right),dot(grad,up),dot(grad,eye));
+    tangent-=n*dot(tangent,n);
+    tangent/=max(length(grad),.001);
+    // With the grain the reflection runs along a ridge. Across it the ridge
+    // catches the light on its opposite face. The silhouette stays in place.
+    float across=dot(path,tangent.xy);
+    phase+=2.4*across+.82*wear;
     float wave=cos(phase);
     float ridge=.5+.5*wave;
     float cut=ridge-mix(1.20,-.23,coating);
@@ -134,14 +152,10 @@ void main() {
     #endif
     alpha=smoothstep(-feather,feather,cut);
     if(alpha<.018) discard;
-    grad.xy=mat2(spinCS.x,spinCS.y,-spinCS.y,spinCS.x)*grad.xy;
-    vec3 tangent=vec3(dot(grad,right),dot(grad,up),dot(grad,eye));
-    tangent-=n*dot(tangent,n);
-    // Feather the relief at a lobe tip where the grain has no tangent.
-    tangent/=max(length(grad),.001);
     float relief=(.215*sin(phase)+.042*sin(2.*phase))*(.88+.12*sin(4.5*rest.z+2.*rest.y));
-    n=normalize(n+tangent*relief);
-    color=satin(n,finish.y,ridge);
+    n=normalize(n+tangent*(relief+.21*across)+vec3(.22*path,0.));
+    color=satin(n,finish.y,ridge,pigment,contact);
+    color+=wear*(.06+.14*ridge)*glaze;
     if(dot(viewNormal,vec3(0.,0.,1.))<0.) color*=.54;
   } else {
     vec2 q=2.*gl_PointCoord-1.;
@@ -149,8 +163,9 @@ void main() {
     if(d>=1.) discard;
     float edge=pow(max(0.,1.-abs(n.z)),1.7);
     float light=max(0.,dot(n,vec3(-.43,.72,.54)));
-    vec3 base=finish.x>0.?vec3(.24,.64,.64):vec3(.80,.48,.30);
-    color=base*(.69+.42*light)+vec3(.37,.39,.34)*edge+vec3(.21,.19,.15)*pow(light,5.);
+    vec3 base=.91*pigment+vec3(.045);
+    color=base*(.67+.39*light)+vec3(.27,.29,.29)*edge+vec3(.18,.18,.17)*pow(light,5.);
+    color+=glaze*(.35*wear+.31*contact*(.70+.30*dot(n.xy,path)));
     if(pointStudy) color=vec3(.76,.77,.72)*(.60+.40*edge+.25*light);
     alpha=finish.y*(.55+.66*edge+.41*light)*pow(1.-d,1.18)
           *mix(1.14,.14,smoothstep(.26,.88,coating))*mix(.68,1.,smoothstep(.12,.42,finish.y));
@@ -160,7 +175,5 @@ void main() {
     gl_FragColor=vec4(vec3(clamp((142.+98.*viewPosition.z)/255.,.09,1.)),1.);
     return;
   }
-  float value=dot(color,vec3(.2126,.7152,.0722));
-  vec3 patina=finish.x>0.?vec3(.96,.67,1.49):vec3(1.44,1.22,.57);
-  gl_FragColor=vec4(mix(color,value*patina+.075,wear),min(alpha,1.));
+  gl_FragColor=vec4(color,min(alpha,1.));
 }`

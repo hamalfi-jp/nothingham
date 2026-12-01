@@ -2,6 +2,7 @@ import { orbitalRadius, orbitalBrush } from './orbital-view.js'
 import { buildFlow, advanceFlow } from './orbital-flow.js'
 
 import { vertex, fragment, orbitalView } from './orbital-material.js'
+import { orbitalPalette, pigmentRGB } from './orbital-palette.js'
 import { orbitalJourney } from './orbital-journey.js'
 
 function programFor(gl) {
@@ -119,7 +120,10 @@ export async function createOrbitalRenderer(stage) {
   const dust=geometryBatch(gl,program,records,model)
   const sort=depthOrder(records,dust.fields,wide?Uint32Array:Uint16Array)
   const uniforms=Object.fromEntries(['right','up','eye','scale','pixelScale','dpr','brushAmount',
-    'inverseResolution','clock','motion','travel','kind','isSurface','depthMap','pointStudy','center','flow[0]'].map(name=>[name,gl.getUniformLocation(program,name)]))
+    'inverseResolution','clock','motion','travel','kind','isSurface','depthMap','pointStudy','traceStudy',
+    'positive','negative','positiveGlaze','negativeGlaze','center','flow[0]'].map(name=>[name,gl.getUniformLocation(program,name)]))
+  const palette=orbitalPalette(model)
+  for(const name of ['positive','negative','positiveGlaze','negativeGlaze']) gl.uniform3fv(uniforms[name],pigmentRGB(palette[name]))
   const flow=new Float32Array(32),spinTurns=new Float32Array(8),brush=orbitalBrush(stage)
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
   gl.pixelStorei(gl.UNPACK_ALIGNMENT,1)
@@ -130,7 +134,31 @@ export async function createOrbitalRenderer(stage) {
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
   gl.uniform1i(uniforms.kind,view.kind)
   stage.append(canvas)
-  let lastSort=-Infinity,brushHeight=0,brushVersion=-1
+  let lastSort=-Infinity,brushWidth=0,brushHeight=0,brushVersion=-1
+  // Pick only on touch-down. Project a subset of the existing grains using
+  // the last displayed pose, including the independent motion in each lobe.
+  const camera={size:0,ox:0,oy:0,ca:1,sa:0,ce:1,se:0}
+  brush.pick=(px,py)=>{
+    const {size,ox,oy,ca,sa,ce,se}=camera
+    if(!size || Math.hypot(px-ox,py-oy)>1.24*size+16) return false
+    const radius=Math.max(9,Math.min(17,size*.058))
+    const cs=[],sn=[]
+    for(let j=3;j<32;j+=4){cs.push(Math.cos(flow[j]));sn.push(Math.sin(flow[j]))}
+    const fields=dust.fields
+    for(let i=0;i<records.length/8;i+=31){
+      const k=i*8,j=i*7,group=fields[j+6],g=group*4
+      if(records[k+7]<5500) continue
+      const a=flow[g],b=flow[g+1],s=1.25*flow[g+2]
+      const x=records[k]/32767+a*fields[j]+b*fields[j+3]
+      const y=records[k+1]/32767+a*fields[j+1]+b*fields[j+4]
+      const z=(records[k+2]/32767+a*fields[j+2]+b*fields[j+5])*s
+      const rx=(cs[group]*x-sn[group]*y)*s,ry=(sn[group]*x+cs[group]*y)*s
+      const axial=ca*rx+sa*ry, lens=size*5/(5-axial*ce-z*se)
+      const dx=ox+(-sa*rx+ca*ry)*lens-px,dy=oy+(axial*se-z*ce)*lens-py
+      if(dx*dx+dy*dy<radius*radius) return true
+    }
+    return false
+  }
   const sortedEye=new Float32Array(3)
   return {
     canvas,view,aboutView:orbitalView(model,1),
@@ -151,12 +179,13 @@ export async function createOrbitalRenderer(stage) {
         flow[k+3]=(flow[k+3]-spinTurns[k/4])*(1-handoff)
       }
       gl.uniform4fv(uniforms['flow[0]'],flow)
+      brush.resize(stage.clientWidth,stage.clientHeight)
       brush.read(performance.now())
-      if(brushHeight!==brush.height) {
-        gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,brush.width,brush.height,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,brush.bytes)
-        brushHeight=brush.height;brushVersion=brush.version
+      if(brushWidth!==brush.width || brushHeight!==brush.height) {
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,brush.width,brush.height,0,gl.RGBA,gl.UNSIGNED_BYTE,brush.rgba)
+        brushWidth=brush.width;brushHeight=brush.height;brushVersion=brush.version
       } else if(brushVersion!==brush.version) {
-        gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,brush.width,brush.height,gl.LUMINANCE,gl.UNSIGNED_BYTE,brush.bytes)
+        gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,brush.width,brush.height,gl.RGBA,gl.UNSIGNED_BYTE,brush.rgba)
         brushVersion=brush.version
       }
       const radius=frame?frame.height*.4*dpr:orbitalRadius(w,h)
@@ -173,6 +202,7 @@ export async function createOrbitalRenderer(stage) {
       const cx=frame?2*frame.dx*dpr/w:0
       const cy=frame?(.028*travel*frame.height-2*frame.dy)*dpr/h:.028*travel
       gl.uniform2f(uniforms.center,cx,cy)
+      Object.assign(camera,{ca,sa,ce,se,size:size/dpr,ox:(1+cx)*w/(2*dpr),oy:(1-cy)*h/(2*dpr)})
       gl.uniform1f(uniforms.pixelScale,size/288)
       gl.uniform1f(uniforms.dpr,dpr)
       gl.uniform1f(uniforms.clock,seconds)
@@ -180,6 +210,7 @@ export async function createOrbitalRenderer(stage) {
       gl.uniform1f(uniforms.travel,travel)
       gl.uniform1i(uniforms.depthMap,pass==='depth')
       gl.uniform1i(uniforms.pointStudy,pass==='points')
+      gl.uniform1i(uniforms.traceStudy,pass==='trace')
       if(pass!=='points') {
         gl.uniform1i(uniforms.isSurface,1)
         shell.bind()
@@ -203,17 +234,24 @@ export function orbitalFrame(scene) {
   const stage=scene.el, reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const coarse=matchMedia('(pointer: coarse)')
   let live, loading=false, elapsed=0, last=0, nextDraw=0
-  let parked=false
+  let parked=false, wasTracing=false
   const brush=orbitalBrush(stage)
   // Feed the same screen-space texture to the intro renderer and the live cloud.
+  let nativeBrushVersion=-1, nativeTexture
   scene.paintBrush=()=>{
-    const {lens,lensSoftness,trail}=scene.preset.photo
-    Object.assign(brush,{lens,softness:lensSoftness,life:trail})
+    brush.resize(stage.clientWidth,stage.clientHeight)
     brush.read(performance.now())
     scene.brushLive=brush.active
-    if(brush.active && scene.brushBytes.length===brush.bytes.length){
-      scene.brushBytes.set(brush.bytes);scene.brushTex.needsUpdate=true;scene.needsRender=true
+    if(nativeBrushVersion===brush.version && nativeTexture===scene.brushTex) return
+    nativeBrushVersion=brush.version;nativeTexture=scene.brushTex
+    const {brushRows:rows,brushCols:cols}=scene
+    if(!brush.width || !cols || !rows) return
+    // The native intro has its own fixed-size, single-channel texture.
+    for(let y=0;y<rows;y++){
+      const row=Math.min(brush.height-1,Math.floor((y+.5)*brush.height/rows))*brush.width
+      for(let x=0;x<cols;x++) scene.brushBytes[y*cols+x]=brush.bytes[row+Math.min(brush.width-1,Math.floor((x+.5)*brush.width/cols))]
     }
+    scene.brushTex.needsUpdate=true;scene.needsRender=true
   }
   document.addEventListener('visibilitychange',()=>{last=0})
   return time=>{
@@ -256,7 +294,10 @@ export function orbitalFrame(scene) {
     if(atRest && parked===viewport) return
     // Keep a fractional frame remainder on 60/120 Hz screens; plain interval
     // comparisons can otherwise turn a 30 fps target into an uneven 20 fps.
-    const period=1000/(coarse.matches?30:60)
+    const tracing=resting && time-brush.lastSample<140
+    if(tracing && !wasTracing) nextDraw=time
+    wasTracing=tracing
+    const period=1000/(coarse.matches && !tracing?30:60)
     if(time<nextDraw-.75) return
     parked=atRest?viewport:false
     nextDraw=(time-nextDraw>period?time:nextDraw)+period

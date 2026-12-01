@@ -146,6 +146,10 @@ def bake_views(capture, model, background):
         photo=composite(capture.frame(size,travel),paper)
         photo.save(target/'photo.webp',quality=94,method=5)
         photo.resize((1440,810),Image.Resampling.LANCZOS).save(target/'color.webp',quality=92)
+        if name=='hero':
+            trace_size=(1280,720)
+            trace=capture.frame(trace_size,travel,'trace')
+            composite(trace,background).save(target/'trace.webp',quality=93,method=5)
         depth=capture.frame(size,travel,'depth')
         gray=Image.new('L',size,22)
         gray.paste(depth.getchannel('R'),mask=depth.getchannel('A'))

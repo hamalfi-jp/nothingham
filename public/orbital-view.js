@@ -1,3 +1,5 @@
+import { strokeField } from './orbital-trail.js'
+
 export function orbitalRadius(width, height) {
   return Math.min(.40 * height, .44 * width)
 }
@@ -70,102 +72,152 @@ export function frameOrbitalFilm(video, forward, view, tick) {
 
 const brushes=new WeakMap()
 export function orbitalBrush(stage) {
-  if(brushes.has(stage)) return brushes.get(stage)
-  // Match the metal scene's soft brush and linear wear decay. Store expiry
-  // times so intermediate input samples survive even between rendered frames.
-  const brush={width:192,height:0,lens:.17,softness:1,life:1.9,active:false,version:0}
-  let expiry, previous=null, remaining=0, lastRead=-1, pointerId=null
-  function resize() {
-    const height=Math.max(1,Math.round(brush.width*stage.clientHeight/Math.max(1,stage.clientWidth)))
-    if(height===brush.height) return
-    brush.height=height
-    expiry=new Float64Array(brush.width*height)
-    brush.bytes=new Uint8Array(expiry.length)
-    previous=null; remaining=0; brush.active=false; brush.version++
-  }
+  if (brushes.has(stage)) return brushes.get(stage)
+  const brush=strokeField()
   const inHero=()=>document.documentElement.dataset.screen==='hero'
-  function stamp(sample,rect,now) {
-    const x=(sample.clientX-rect.left)/rect.width*brush.width
-    const y=(1-(sample.clientY-rect.top)/rect.height)*brush.height
-    if(x<0 || y<0 || x>brush.width || y>brush.height) {previous=null;return}
-    const start=previous
-    previous={x,y}
-    if(!start) return
-    const dx=x-start.x,dy=y-start.y,length=dx*dx+dy*dy
-    if(length<.0025) return
-    const radius=Math.max(1,brush.lens*brush.height/2), soft=Math.max(1,radius*brush.softness)
-    const left=Math.max(0,Math.floor(Math.min(x,start.x)-radius)),right=Math.min(brush.width-1,Math.ceil(Math.max(x,start.x)+radius))
-    const bottom=Math.max(0,Math.floor(Math.min(y,start.y)-radius)),top=Math.min(brush.height-1,Math.ceil(Math.max(y,start.y)+radius))
-    for(let row=bottom;row<=top;row++) for(let col=left;col<=right;col++) {
-      const a=col+.5-start.x,b=row+.5-start.y
-      const t=Math.max(0,Math.min(1,(a*dx+b*dy)/length))
-      const wear=Math.min(1,(radius-Math.hypot(a-t*dx,b-t*dy))/soft)
-      if(wear<=0) continue
-      const k=row*brush.width+col
-      expiry[k]=Math.max(expiry[k],now+1350*brush.life*wear)
-    }
-    remaining=now+1350*brush.life
-    brush.active=true; lastRead=-1
-    if(stage.classList.contains('stage--still')) scheduleStill()
+  const size=()=>brush.resize(stage.clientWidth,stage.clientHeight)
+  let pointer=null, hoverId=null, blocked=false, frame=0
+  const down=new Set()
+  const hint=document.querySelector('.orbital-hint')
+  let hintCheck=0
+  try { if (hint && sessionStorage.getItem('nothingham.orbital.traced')) hint.hidden=true } catch {}
+
+  function clear() {
+    down.clear()
+    pointer=null; hoverId=null; blocked=false
+    brush.lift()
   }
   function follow(event) {
-    if(!inHero() || !event.isPrimary || event.target?.closest?.('a,button')) {previous=null;return}
-    if(event.type==='pointerdown') {pointerId=event.pointerId;previous=null}
-    if(event.pointerType!=='mouse' && event.pointerId!==pointerId) return
-    resize()
-    const rect=stage.getBoundingClientRect(),now=performance.now()
-    if(!rect.width || !rect.height) return
-    for(const sample of event.getCoalescedEvents?.() || []) stamp(sample,rect,now)
-    stamp(event,rect,now)
+    if (event.type==='pointerdown') {
+      down.add(event.pointerId)
+      if (down.size>1) { blocked=true; brush.lift() }
+    }
+    if (blocked || !event.isPrimary || !inHero() || event.target?.closest?.('a,button,input,[role="button"]')) {
+      brush.lift()
+      return
+    }
+    if (event.type==='pointerdown') { pointer=event.pointerId; brush.lift() }
+    if (event.pointerType!=='mouse' && pointer!==event.pointerId) return
+    if (hoverId!==event.pointerId) { hoverId=event.pointerId; brush.lift() }
+    const rect=stage.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    size()
+    const now=performance.now()
+    // Coalesced positions are real samples of the hand's path. Their relative
+    // timestamps also survive a late delivery on a busy mobile rendering thread.
+    const timeAt=s=>now-Math.min(90,Math.max(0,event.timeStamp-s.timeStamp))
+    for (const sample of event.getCoalescedEvents?.() || []) {
+      brush.sample(sample.clientX-rect.left,sample.clientY-rect.top,timeAt(sample),sample.timeStamp)
+    }
+    brush.sample(event.clientX-rect.left,event.clientY-rect.top,now,event.timeStamp)
+    if (hint && !hint.hidden && now>=hintCheck && !document.documentElement.classList.contains('is-intro')) {
+      hintCheck=now+180
+      if (brush.capturesTouch(event.clientX,event.clientY)) {
+        hint.classList.add('is-seen')
+        hintCheck=Infinity
+        try { sessionStorage.setItem('nothingham.orbital.traced','1') } catch {}
+      }
+    }
+    if (stage.classList.contains('stage--still') && !frame) frame=requestAnimationFrame(drawStill)
   }
   function end(event) {
-    if(event.pointerId!==pointerId) return
-    if(event.type==='pointerup' && event.pointerType!=='mouse') follow(event)
-    previous=null;pointerId=null
+    if (!blocked && event.isPrimary && event.type==='pointerup' && pointer===event.pointerId) follow(event)
+    down.delete(event.pointerId)
+    if (pointer===event.pointerId) { pointer=null; brush.lift() }
+    if (!down.size) blocked=false
   }
-  function reset(){previous=null;pointerId=null}
-  for(const name of ['pointerdown','pointermove']) window.addEventListener(name,follow,{passive:true})
-  for(const name of ['pointerup','pointercancel']) window.addEventListener(name,end,{passive:true})
-  window.addEventListener('pointerout',e=>{if(!e.relatedTarget) reset()},{passive:true})
-  window.addEventListener('blur',reset)
-  new MutationObserver(reset).observe(document.documentElement,{attributes:true,attributeFilter:['data-screen']})
-  brush.read=now=>{
-    resize()
-    if(!brush.active || now===lastRead) return brush
-    lastRead=now
-    brush.active=now<remaining
-    for(let i=0;i<expiry.length;i++) brush.bytes[i]=Math.max(0,Math.min(255,(expiry[i]-now)*255/(1000*brush.life)))
-    brush.version++
-    return brush
+  for (const name of ['pointerdown','pointermove']) window.addEventListener(name,follow,{passive:true})
+  for (const name of ['pointerup','pointercancel']) window.addEventListener(name,end,{passive:true})
+  window.addEventListener('pointerout',e=>{ if (!e.relatedTarget) brush.lift() },{passive:true})
+  window.addEventListener('blur',clear)
+  new MutationObserver(clear).observe(document.documentElement,{attributes:true,attributeFilter:['data-screen']})
+  new ResizeObserver(size).observe(stage)
+
+  // An uninterrupted stroke that began on the art belongs to the art. Outside
+  // it, the site's existing upward swipe continues to open the portfolio.
+  let depth,trace,overlay,mask,pixels,lastBox
+  function prepareStill() {
+    if (trace) return
+    const url=new URL(stage.dataset.lidar,location.href)
+    trace=new Image()
+    trace.src=new URL('trace.webp',url).href
+    const plate=new Image()
+    plate.onload=()=>{
+      const map=document.createElement('canvas')
+      map.width=160; map.height=90
+      const ctx=map.getContext('2d',{willReadFrequently:true})
+      ctx.drawImage(plate,0,0,160,90)
+      depth=ctx.getImageData(0,0,160,90).data
+    }
+    plate.src=new URL('depth.webp',url).href
   }
-  // A still-image device uses the same mask and coordinates as WebGL.
-  let overlay,mask,image,scheduled=0
-  function scheduleStill(){if(!scheduled) scheduled=requestAnimationFrame(drawStill)}
+  brush.capturesTouch=(x,y)=>{
+    const rect=stage.getBoundingClientRect()
+    x-=rect.left; y-=rect.top
+    if (brush.pick && stage.querySelector('.orbital-volume.is-visible')) return brush.pick(x,y)
+    prepareStill()
+    const h=orbitalRadius(rect.width,rect.height)/.4, w=h*16/9
+    if (!h) return false
+    const u=(x-(rect.width-w)/2)/w, v=(y-(rect.height-h)/2)/h
+    if (depth) {
+      const column=Math.round(u*159), row=Math.round(v*89)
+      for (let j=-1;j<=1;j++) for (let i=-1;i<=1;i++) {
+        if (column+i<0 || column+i>=160 || row+j<0 || row+j>=90) continue
+        if (depth[4*((row+j)*160+column+i)]>40) return true
+      }
+      return false
+    }
+    return Math.hypot((u-.5)*16/9,v-.5)<.33
+  }
+
   function drawStill(now) {
-    scheduled=0
-    if(!inHero() || !stage.classList.contains('stage--still')) {if(overlay) overlay.hidden=true;return}
+    frame=0
+    size()
     brush.read(now)
-    if(!overlay){
-      overlay=document.createElement('canvas');overlay.className='orbital-still-trail'
-      mask=document.createElement('canvas');image=new Image()
-      image.src=new URL('photo.webp',new URL(stage.dataset.lidar,location.href)).href
+    const visible=inHero() && stage.classList.contains('stage--still') && brush.active
+    if (overlay) overlay.hidden=!visible
+    if (!visible) return
+    prepareStill()
+    if (!overlay) {
+      overlay=document.createElement('canvas'); overlay.className='orbital-still-trail'
+      mask=document.createElement('canvas')
       stage.append(overlay)
     }
-    overlay.hidden=!brush.active
-    if(!brush.active) return
-    if(image.naturalWidth){
+    if (trace.naturalWidth) {
       const w=stage.clientWidth,h=stage.clientHeight
-      if(overlay.width!==w || overlay.height!==h){overlay.width=w;overlay.height=h}
-      if(mask.width!==brush.width || mask.height!==brush.height){mask.width=brush.width;mask.height=brush.height}
-      const small=mask.getContext('2d'),pixels=small.createImageData(mask.width,mask.height)
-      for(let i=0;i<brush.bytes.length;i++) pixels.data[i*4+3]=brush.bytes[i]
-      small.putImageData(pixels,0,0)
-      const ctx=overlay.getContext('2d'),height=orbitalRadius(w,h)/.4,width=height*image.naturalWidth/image.naturalHeight
-      ctx.clearRect(0,0,w,h);ctx.drawImage(image,(w-width)/2,(h-height)/2,width,height)
-      ctx.save();ctx.globalCompositeOperation='destination-in';ctx.translate(0,h);ctx.scale(1,-1);ctx.drawImage(mask,0,0,w,h);ctx.restore()
+      const dpr=Math.min(devicePixelRatio || 1,2)
+      if (overlay.width!==Math.round(w*dpr) || overlay.height!==Math.round(h*dpr)) {
+        overlay.width=Math.round(w*dpr); overlay.height=Math.round(h*dpr)
+      }
+      const small=mask.getContext('2d')
+      if (!pixels || mask.width!==brush.width || mask.height!==brush.height) {
+        mask.width=brush.width; mask.height=brush.height
+        pixels=small.createImageData(mask.width,mask.height)
+      }
+      const [left,bottom,right,top]=brush.bounds
+      const mw=mask.width,mh=mask.height
+      for (let row=bottom;row<=top;row++) for (let col=left;col<=right;col++) {
+        const i=row*mw+col
+        pixels.data[4*i+3]=brush.bytes[i]
+      }
+      small.putImageData(pixels,0,0,left,bottom,right-left+1,top-bottom+1)
+      const ctx=overlay.getContext('2d'), height=orbitalRadius(w,h)/.4, width=height*16/9
+      ctx.setTransform(dpr,0,0,dpr,0,0)
+      if (lastBox) ctx.clearRect(...lastBox)
+      lastBox=[(left-1)*w/mw,(mh-top-2)*h/mh,(right-left+3)*w/mw,(top-bottom+3)*h/mh]
+      ctx.save(); ctx.beginPath(); ctx.rect(...lastBox); ctx.clip()
+      ctx.drawImage(trace,(w-width)/2,(h-height)/2,width,height)
+      ctx.globalCompositeOperation='destination-in'
+      ctx.translate(0,h); ctx.scale(1,-1); ctx.drawImage(mask,0,0,w,h); ctx.restore()
     }
-    scheduleStill()
+    frame=requestAnimationFrame(drawStill)
   }
-  resize();brushes.set(stage,brush)
+  const stillObserver=new MutationObserver(()=>{
+    if (stage.classList.contains('stage--still')) { prepareStill();stillObserver.disconnect() }
+  })
+  if (stage.classList.contains('stage--still')) prepareStill()
+  else stillObserver.observe(stage,{attributes:true,attributeFilter:['class']})
+  size()
+  brushes.set(stage,brush)
   return brush
 }
