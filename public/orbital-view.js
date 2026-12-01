@@ -6,6 +6,45 @@ export function introDistance(heightFitDistance, aspect) {
   return heightFitDistance * .40 / orbitalRadius(aspect, 1)
 }
 
+// Camera framing shared by the live journey, the encoded film and the native
+// About stage. All distances are defined in CSS pixels, independent of DPR.
+export function orbitalImageFrame(w,h,progress,view,aspect=16/9) {
+  const end=view || {cx:.5,cy:.5,w:1}
+  const zoom=1+(end.w-1)*progress
+  const startHeight=orbitalRadius(w,h)/.4
+  const endHeight=Math.max(h,w/aspect)/.94
+  return {
+    height:(startHeight+(endHeight-startHeight)*progress)/zoom,
+    dx:(.5-end.cx)*w*progress/zoom,
+    dy:(.5-end.cy)*h*progress/zoom,
+  }
+}
+
+// Main silhouette bounds in units of image height, measured from the About
+// depth plates. A belt and an eight-lobed orbital need different portrait fits.
+const silhouettes={
+  '4f-xyz':[.763,.772,.007,.010], '4f-z3':[.581,.822,.013,-.033],
+  '3d-z2':[.631,.820,.006,-.032], '3d-xy':[.848,.633,.011,.013],
+  '2p-z':[.541,.844,.004,-.024], 'metal-ring':[.421,.767,0,-.061],
+}
+export function orbitalReadingView(stage,model=stage.dataset.aboutScene.split('/').at(-3)) {
+  const w=stage.clientWidth || innerWidth,h=stage.clientHeight || innerHeight
+  const [spanX,spanY,midX,midY]=silhouettes[model]
+  const top=Math.max(55,Math.min(96,.10*h)), bottom=.66*h
+  const height=Math.min(.92*w/spanX,(bottom-top)/spanY,1.48*orbitalRadius(w,h)/.4)
+  const viewWidth=Math.max(h,w/(16/9))/.94/height
+  const dx=-midX*height,dy=(top+bottom)/2-h/2-midY*height
+  return {cx:.5-dx/w*viewWidth,cy:.5-dy/h*viewWidth,w:viewWidth,roll:0}
+}
+
+export function placeAboutPhoto(stage,view) {
+  const w=stage.clientWidth || innerWidth,h=stage.clientHeight || innerHeight
+  const frame=orbitalImageFrame(w,h,1,view)
+  const width=frame.height*16/9
+  stage.style.setProperty('--about-image-size',width+'px '+frame.height+'px')
+  stage.style.setProperty('--about-image-position',((w-width)/2+frame.dx)+'px '+((h-frame.height)/2+frame.dy)+'px')
+}
+
 // The film is baked at 16:9. Interpolate its actual image plane, so a portrait
 // viewport can reveal the whole orbital at the hero end of either journey.
 export function frameOrbitalFilm(video, forward, view, tick) {
@@ -13,15 +52,11 @@ export function frameOrbitalFilm(video, forward, view, tick) {
     const w=innerWidth, h=innerHeight, aspect=video.videoWidth/video.videoHeight || 16/9
     const t=video.duration ? Math.min(1,video.currentTime/video.duration) : 0
     const p=forward?t:1-t, ease=p*p*(3-2*p)
-    const end=view?.() || {cx:.5,cy:.5,w:1}
-    const zoom=1+(end.w-1)*ease
-    const startHeight=orbitalRadius(w,h)/.4
-    const endHeight=Math.max(h,w/aspect)/.94
-    const height=(startHeight+(endHeight-startHeight)*ease)/zoom
+    const {height,dx,dy}=orbitalImageFrame(w,h,ease,view?.(),aspect)
     Object.assign(video.style,{
       width:height*aspect+'px',height:height+'px',
-      left:(w-height*aspect)/2+(.5-end.cx)*w*ease/zoom+'px',
-      top:(h-height)/2+(.5-end.cy)*h*ease/zoom+'px',
+      left:(w-height*aspect)/2+dx+'px',
+      top:(h-height)/2+dy+'px',
       transform:'none',
     })
   }

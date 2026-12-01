@@ -60,10 +60,11 @@ export function advanceFlow(state, seconds, axial) {
   const onset=t*t*(3-2*t)
   for (let group=0;group<8;group++) {
     const offset=group*2.39996, k=4*group
-    const beat=seconds*(.40+.095*Math.sin(offset)) + offset
+    const beat=seconds*(.37+.085*Math.sin(offset))+offset
+      +.19*(Math.sin(.16*seconds+offset)-Math.sin(offset))
     state[k]=onset*Math.cos(beat)
     state[k+1]=onset*Math.sin(beat)
-    state[k+2]=1+onset*.043*Math.sin(seconds*.32+offset)
+    state[k+2]=1+onset*.024*Math.sin(seconds*.29+offset)
     // Continuous counterflow lets neighboring belts pass one another.
     state[k+3]=axial ? seconds*(group%2 ? -.077 : .065) : 0
   }
