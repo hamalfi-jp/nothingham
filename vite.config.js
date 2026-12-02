@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, normalizePath } from 'vite'
 import react from '@vitejs/plugin-react'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
@@ -20,7 +20,7 @@ function portfolioPages() {
       if (/^\.\/site-[\w-]+\.js$/.test(source)) {
         return {id:'/studio/assets/'+source.slice(2),external:'absolute'}
       }
-      if (/^\/[\w-]+\.js$/.test(source)) return path.join(root,'public',source.slice(1))
+      if (/^\/[\w-]+\.js$/.test(source)) return normalizePath(path.join(root,'public',source.slice(1)))
       return null
     },
     async configureServer(server) {
