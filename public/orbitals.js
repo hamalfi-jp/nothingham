@@ -1,5 +1,5 @@
 import { orbitalBrush } from './orbital-view.js'
-import { orbitalPalette } from './orbital-palette.js'
+import { orbitalPalette, studioPalette } from './orbital-palette.js'
 
 const orbitals = [
   { id: '4f-xyz', label: '4f(xyz)' },
@@ -52,4 +52,9 @@ export function prepareOrbitalScene() {
   }
 
   orbitalBrush(hero)
+  const theme=studioPalette(palette)
+  document.documentElement.style.setProperty('--phase-a',theme.railA)
+  document.documentElement.style.setProperty('--phase-b',theme.railB)
+  document.documentElement.style.setProperty('--photo-accent',theme.railA)
+  return theme
 }

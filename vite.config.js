@@ -1,10 +1,12 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
+const studioEntry = path.resolve(root,'public/studio/assets/main-Cm-r6kin.js')
 const origin = 'https://nothingham.pages.dev'
 const legacyRoutes = ['about','projects','contact','generative',
   ...['droplet','density','grid','spheres'].map(name => 'generative/' + name)]
@@ -12,6 +14,15 @@ const legacyRoutes = ['about','projects','contact','generative',
 function portfolioPages() {
   return {
     name: 'nothingham-pages',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (!importer || path.resolve(importer)!==studioEntry) return null
+      if (/^\.\/site-[\w-]+\.js$/.test(source)) {
+        return {id:'/studio/assets/'+source.slice(2),external:'absolute'}
+      }
+      if (/^\/[\w-]+\.js$/.test(source)) return path.join(root,'public',source.slice(1))
+      return null
+    },
     async configureServer(server) {
       const source = await readFile(path.join(root,'index.html'),'utf8')
       server.middlewares.use((req, res, next) => {
@@ -27,9 +38,19 @@ function portfolioPages() {
         next()
       })
     },
-    async writeBundle(options) {
+    async writeBundle(options,bundle) {
       const dist = options.dir
-      const template = await readFile(path.join(root,'index.html'),'utf8')
+      const entry = Object.values(bundle).find(item=>item.type==='chunk' && item.isEntry && item.name==='nothingham')
+      if (!entry) throw new Error('Nothingham entry was not emitted')
+      const css = (await readFile(path.join(root,'public/nothingham.css'),'utf8')).replace(/\r\n?/g,'\n')
+      const style = 'studio/assets/nothingham-'+createHash('sha256').update(css).digest('hex').slice(0,12)+'.css'
+      await writeFile(path.join(dist,style),css)
+      // The HTML always starts one complete client. Older entry URLs also
+      // serve that client without mixing independently cached orbital modules.
+      await writeFile(path.join(dist,'studio/assets/main-Cm-r6kin.js'),entry.code)
+      const template = (await readFile(path.join(root,'index.html'),'utf8'))
+        .replace('src="/studio/assets/main-Cm-r6kin.js"',`src="/${entry.fileName}" onerror="import('/studio/assets/main-Cm-r6kin.js')"`)
+        .replace('href="/nothingham.css"',`href="/${style}" onerror="this.onerror=null;this.href='/nothingham.css'"`)
       const archive = await readFile(path.join(dist,'colorlyst/index.html'),'utf8')
       const routes = new Map([['', 'Nothingham — Color in Motion'], ['portfolio','Portfolio — Nothingham'],
         ['about','About — Nothingham'],['contacts','Contacts — Nothingham'],['privacy','Privacy — Nothingham']])
@@ -62,6 +83,11 @@ export default defineConfig({
   plugins: [react(),portfolioPages()],
   build: {
     assetsDir: 'colorlyst/assets',
-    rollupOptions: { input: path.join(root,'colorlyst/index.html') },
+    rollupOptions: {
+      input: {index:path.join(root,'colorlyst/index.html'),nothingham:studioEntry},
+      output: {
+        entryFileNames: chunk=>chunk.name==='nothingham'?'studio/assets/nothingham-[hash].js':'colorlyst/assets/[name]-[hash].js',
+      },
+    },
   },
 })

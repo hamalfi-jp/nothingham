@@ -113,3 +113,102 @@ html:not([data-screen=hero]) .orbital-legend, html.is-intro .orbital-legend { vi
 @media(max-width: 767px), (orientation:portrait) {
   .orbital-legend { left: 5%; bottom: 10.5%; }
 }
+
+:root {
+  --photo-fg: #edf1ec;
+  --photo-fg-rgb: 237 241 236;
+  --photo-accent: #b4cdcb;
+  --phase-a: #b4cdcb;
+  --phase-b: #db9b87;
+}
+.nav,.filters { position: relative; }
+.header .nav { gap: clamp(14px,1.4vw,25px); }
+.selection-track {
+  display: block; position: absolute; left: 0; bottom: -4px; height: 2px;
+  pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg,var(--phase-a) 0 60%,var(--phase-b) 60% 100%);
+  transition: transform .24s cubic-bezier(.2,.72,.22,1),width .24s cubic-bezier(.2,.72,.22,1),opacity .15s;
+}
+.selection-track.is-on { opacity: 1; }
+html:is([data-screen="contacts"],[data-screen="case"]) .nav .selection-track,
+html[data-screen="about"].is-points .nav .selection-track { background: var(--accent); }
+.portfolio__scene::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(180deg,#101c216e,#0b171c8f 56%,#0d191eab);
+  transition: opacity .45s ease;
+}
+.portfolio.is-shown:not(.is-case) .portfolio__scene::before { opacity: 1; }
+.portfolio__bar { gap: clamp(22px,2.7vw,48px); top: calc(50% - 27.8rem); }
+.portfolio__bar .filters { gap: clamp(12px,1.4vw,24px); }
+.portfolio__bar .filters__item {
+  padding: 8px 0; font-size: clamp(13px,1.1vw,17px); letter-spacing: -.025em;
+}
+.filters .selection-track { bottom: 3px; }
+.portfolio__bar .views { align-items: center; gap: 1px; border-left: 1px solid #dce7df42; padding-left: 9px; }
+.portfolio__bar .views__item { min-width: 33px; min-height: 34px; display: grid; place-items: center; border-radius: 4px; }
+.views__item[aria-pressed="true"] { background: #cbdad61c; }
+.works__caption {
+  z-index: 2; width: min(62.4rem,calc(100% - 36px)); top: calc(50% + 21.6rem);
+  display: flex; gap: 12px; align-items: flex-start; justify-content: space-between;
+  text-align: left; letter-spacing: -.025em;
+}
+.works__record { display: block; min-width: 0; max-width: 70%; color: var(--fg); pointer-events: auto; }
+.works__title { font-size: clamp(20px,1.8vw,32px); line-height: 1.13; letter-spacing: -.045em; }
+.works__subtitle { margin-top: 3px; color: #ccd7d5; font-size: clamp(13px,1.03vw,17px); line-height: 1.3; letter-spacing: -.012em; }
+.works__pager {
+  display: flex; align-items: center; gap: 2px; color: #e1e9e5; pointer-events: auto;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.works__pager button { min-width: 33px; height: 36px; border-radius: 50%; color: inherit; font: 450 20px/1 "TT Norms Pro",sans-serif; }
+.works__pager button:disabled { opacity: .25; cursor: default; }
+.works__position { font-size: 12px; line-height: 1; letter-spacing: .025em; }
+.works__record:focus-visible,.works__pager button:focus-visible { outline: 2px solid var(--phase-a); outline-offset: 3px; }
+@media (hover:hover) {
+  .works__record:hover .works__title { color: var(--phase-a); }
+  .works__pager button:enabled:hover { background: #cbdad629; }
+}
+.portfolio--index .works__caption,.portfolio--index .views { display: none; }
+.portfolio--index .portfolio__bar { top: max(8rem,68px); opacity: 1; }
+.portfolio--index .works { inset: max(15rem,130px) var(--margin) 12px; overflow-y: auto; }
+.portfolio--index .works__list {
+  position: static; clip-path: none; overflow: visible; white-space: normal; width: min(100%,1080px); height: auto;
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); gap: 28px; margin: 0 auto; color: var(--photo-fg);
+}
+.portfolio--index .works__list a { display: block; font-size: 15px; }
+.portfolio--index .works__list img { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; margin-bottom: 7px; }
+html.is-static-portfolio[data-screen="case"] .case {
+  visibility: visible; pointer-events: auto; position: fixed; inset: 0; background: var(--bg);
+}
+html.is-static-portfolio[data-screen="case"] .case__panel {
+  inset: 0; width: 100%; padding: 0 max(18px,5vw); overflow: auto; pointer-events: auto; mask-image: none;
+}
+.is-static-portfolio .case__entry { max-width: 920px; min-height: 0; margin: auto; padding: max(14rem,105px) 0 95px; }
+.is-static-portfolio .case__text { display: block; transform: none; }
+.is-static-portfolio .case__facts { display: grid; grid-template: auto / 1fr; grid-auto-flow: row; margin: 1.5rem 0; gap: .7rem; }
+.is-static-portfolio .case__facts div { display: grid; grid-template-columns: minmax(90px,8em) 1fr; gap: 12px; }
+.is-static-portfolio .case__facts dt { width: auto; color: var(--fg-dim); }
+.is-static-portfolio .case__media { position: static; clip-path: none; width: auto; height: auto; white-space: normal; margin-top: 2rem; }
+.is-static-portfolio .case__media img,.is-static-portfolio .case__media video { display: block; width: 100%; height: auto; margin-bottom: 1rem; }
+html.is-static-portfolio[data-screen="case"] .case__nav { visibility: visible; top: auto; bottom: 16px; left: max(18px,5vw); right: auto; width: auto; padding: 0; }
+.is-static-portfolio .case__back { pointer-events: auto; min-height: 44px; padding: 0 16px; background: var(--bg); border: 1px solid #77908c; border-radius: 22px; }
+.is-static-portfolio .case__count { display: none; }
+html.is-static-portfolio[data-screen="case"] .top-tint { display: none; }
+html.is-static-portfolio[data-screen="case"] .header {
+  --fg: #192d34; --fg-rgb: 25 45 52; --fg-dim: #475e65; color: var(--fg);
+  background: var(--bg);
+}
+html.is-static-portfolio[data-screen="case"] .header .logo { color: #192d34; }
+html.is-static-portfolio[data-screen="case"] :is(.header,.case__title) [data-goo] { opacity: 1; filter: none; }
+@media (max-width:767px),(orientation:portrait) {
+  .portfolio__bar { gap: 13px; top: calc(50% - 17rem); }
+  .portfolio__bar .filters { gap: 12px; }
+  .portfolio__bar .filters__item,.portfolio__bar .views__item { min-height: 44px; }
+  .portfolio__bar .views { padding-left: 5px; }
+  .portfolio__bar .views__item { min-width: 30px; }
+  .works__caption { width: min(31.2rem,calc(100% - 26px)); top: calc(50% + 11.6rem); gap: 7px; }
+  .works__record { padding-top: 4px; }
+  .works__pager { gap: 0; }
+  .works__pager button { min-width: 44px; height: 44px; }
+  .works__position { font-size: 11px; }
+}
+@media (prefers-reduced-motion:reduce) { .selection-track,.portfolio__scene::before { transition: none; } }

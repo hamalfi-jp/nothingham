@@ -18,3 +18,18 @@ export function orbitalPalette(model) {
 export function pigmentRGB(hex) {
   return [1,3,5].map(start => parseInt(hex.slice(start,start+2),16)/255)
 }
+
+function tint(a,b,weight) {
+  const from=pigmentRGB(a), to=pigmentRGB(b)
+  return '#'+from.map((v,i)=>Math.round(255*(v+(to[i]-v)*weight)).toString(16).padStart(2,'0')).join('')
+}
+
+export function studioPalette(pair) {
+  const bg='#e3eae5',fg='#192d34'
+  return {
+    name:'nothingham',bg,fg,
+    accent:tint(fg,pair.positive,.28),
+    railA:tint(pair.positive,'#e3eeea',.38),
+    railB:tint(pair.negative,'#e3eeea',.25),
+  }
+}
