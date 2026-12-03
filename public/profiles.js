@@ -35,6 +35,15 @@ export function createProfiles(animation, revealText) {
       section.scrollTop += event.deltaY * unit
     },
     scrollBy(pixels) { section.scrollTop += pixels },
-    onScroll(callback) { section.addEventListener('scroll', callback, { passive: true }) },
+    onScroll(callback) {
+      let pending = false
+      const schedule = () => {
+        if (pending) return
+        pending = true
+        requestAnimationFrame(() => { pending = false; callback() })
+      }
+      section.addEventListener('scroll', schedule, { passive: true })
+      new ResizeObserver(schedule).observe(strip)
+    },
   }
 }

@@ -1,4 +1,4 @@
-import { orbitalImageFrame } from './orbital-view.js'
+import { compactReading, orbitalImageFrame } from './orbital-view.js'
 
 const turnRate=2*Math.PI/180
 const ease=t=>t*t*(3-2*t)
@@ -25,7 +25,7 @@ export function orbitalJourney(stage,renderer,readSeconds,saveSeconds) {
     stage.style.opacity=String(from)
     stage.classList.add('is-orbital-overlay')
     if(!reduced.matches && stage.animate){
-      const fade=stage.animate([{opacity:from},{opacity:to}],{duration:240,easing:'ease-in-out'})
+      const fade=stage.animate([{opacity:from},{opacity:to}],{duration:175,easing:'ease-in-out'})
       await fade.finished.catch(()=>{})
     }
     stage.style.opacity=String(to)
@@ -38,14 +38,13 @@ export function orbitalJourney(stage,renderer,readSeconds,saveSeconds) {
     // during the journey. Changing branches halfway would spin it backwards.
     const arc=Math.atan2(Math.sin(difference),Math.cos(difference))
     const destination=firstYaw+arc
-    const duration=1650+Math.abs(arc)*400
+    const duration=compactReading()?900+Math.abs(arc)*170:1650+Math.abs(arc)*400
     const interval=1000/(coarse.matches?30:60)
-    let elapsed=0,previous=performance.now(),lastDraw=-Infinity
+    const started=performance.now()
+    let lastDraw=-Infinity
     return new Promise(resolve=>{
       function frame(now) {
-        elapsed+=Math.min(100,Math.max(0,now-previous))
-        previous=now
-        const t=reduced.matches || !canvas.isConnected?1:Math.min(elapsed/duration,1)
+        const t=reduced.matches || !canvas.isConnected?1:Math.min(Math.max(0,now-started)/duration,1)
         const p=ease(t),toward=forward?p:1-p
         // Integrate the same orbital clock. Its speed starts at one on exit
         // and ends at one on return, without rewinding the individual lobes.
@@ -62,7 +61,7 @@ export function orbitalJourney(stage,renderer,readSeconds,saveSeconds) {
         if(t<1) requestAnimationFrame(frame)
         else {saveSeconds(seconds);resolve()}
       }
-      frame(previous)
+      frame(started)
     })
   }
   return {

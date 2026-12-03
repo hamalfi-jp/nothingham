@@ -29,14 +29,34 @@ const silhouettes={
   '3d-z2':[.631,.820,.006,-.032], '3d-xy':[.848,.633,.011,.013],
   '2p-z':[.541,.844,.004,-.024], 'metal-ring':[.421,.767,0,-.061],
 }
-export function orbitalReadingView(stage,model=stage.dataset.aboutScene.split('/').at(-3)) {
+export function compactReading() {
+  return matchMedia('(orientation: portrait), (max-width: 767px), (pointer: coarse) and (max-height: 520px)').matches
+}
+
+function artworkView(stage,model,cx,cy,availableWidth,availableHeight) {
   const w=stage.clientWidth || innerWidth,h=stage.clientHeight || innerHeight
   const [spanX,spanY,midX,midY]=silhouettes[model]
-  const top=Math.max(55,Math.min(96,.10*h)), bottom=.66*h
-  const height=Math.min(.92*w/spanX,(bottom-top)/spanY,1.48*orbitalRadius(w,h)/.4)
+  const height=Math.max(1,Math.min(availableWidth/spanX,availableHeight/spanY))
   const viewWidth=Math.max(h,w/(16/9))/.94/height
-  const dx=-midX*height,dy=(top+bottom)/2-h/2-midY*height
+  const dx=cx-w/2-midX*height,dy=cy-h/2-midY*height
   return {cx:.5-dx/w*viewWidth,cy:.5-dy/h*viewWidth,w:viewWidth,roll:0}
+}
+
+// The same measured silhouette sets the live camera, the film endpoint and the
+// still image. The upper area in About leaves room for the controls and copy.
+export function orbitalReadingView(stage,model=stage.dataset.aboutScene.split('/').at(-3)) {
+  const w=stage.clientWidth || innerWidth,h=stage.clientHeight || innerHeight
+  const landscape=w>h
+  const top=landscape?44:Math.min(118,Math.max(94,.13*h))
+  const bottom=landscape?h-20:Math.max(206,Math.min(620,.59*h))-12
+  const cx=landscape?.25*w:.5*w
+  return artworkView(stage,model,cx,(top+bottom)/2,w*(landscape?.43:.86),bottom-top)
+}
+
+export function orbitalStripView(stage,strip) {
+  const model=stage.dataset.aboutScene.split('/').at(-3)
+  return artworkView(stage,model,strip.left+strip.width/2,strip.top+strip.height/2,
+    strip.width*.90,strip.height*(compactReading() ? .92 : 1.14))
 }
 
 export function placeAboutPhoto(stage,view) {

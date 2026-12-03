@@ -1,4 +1,4 @@
-import { orbitalReadingView, placeAboutPhoto } from './orbital-view.js'
+import { compactReading, orbitalReadingView, placeAboutPhoto } from './orbital-view.js'
 
 // The About and Contacts routes share one scene. Keep the optional ring in
 // its own layer so the original orbital is ready when navigation begins.
@@ -14,8 +14,7 @@ export function aboutArtwork(stage, createScene) {
   let ring=null, loading=null, wanted=false, ready=false, awake=false
   let revealAt=0, ringFrame=null
   function fitRing() {
-    const narrow=matchMedia('(orientation: portrait), (max-width: 767px)').matches
-    ringFrame=narrow?orbitalReadingView(stage,'metal-ring'):null
+    ringFrame=compactReading()?orbitalReadingView(stage,'metal-ring'):null
     if(ringFrame) placeAboutPhoto(layer,ringFrame)
     else for(const name of ['--about-image-size','--about-image-position']) layer.style.removeProperty(name)
   }
